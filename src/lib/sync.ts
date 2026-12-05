@@ -1,5 +1,5 @@
 import { supabase } from './auth'
-import type { Appointment, CarePerson, CheckIn, Goal, JournalEntry, State, TimelineEvent } from '../store'
+import { defaultPrefs, type Appointment, type CarePerson, type CheckIn, type Goal, type JournalEntry, type State, type TimelineEvent } from '../store'
 
 /*
  * Keeps the local store and Supabase in step.
@@ -39,9 +39,10 @@ export async function pull(): Promise<Partial<State> | null> {
   if (!supabase) return null
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
-  const [profile, checkins, ...lists] = await Promise.all([
+  const [profile, checkins, chat, ...lists] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).single(),
     supabase.from('checkins').select('*'),
+    supabase.from('seva_messages').select('sender, body, created_at').order('created_at', { ascending: false }).limit(200),
     ...Object.keys(tables).map(t => supabase!.from(t).select('*').order('created_at')),
   ])
   const out: Partial<State> = {}
@@ -50,8 +51,11 @@ export async function pull(): Promise<Partial<State> | null> {
     out.plan = p.plan
     out.onboarded = p.onboarded
     out.lifeChapters = p.life_chapters ?? {}
-    if (p.details && Object.keys(p.details).length) out.profile = p.details
+    const { prefs, ...details } = (p.details ?? {}) as Record<string, unknown>
+    if (Object.keys(details).length) out.profile = details as unknown as State['profile']
+    out.prefs = { ...defaultPrefs, ...((prefs as Partial<State['prefs']>) ?? {}) }
   }
+  if (chat.data) out.sevaChat = chat.data.reverse().map(m => ({ from: m.sender === 'me' ? 'me' : 'seva', text: m.body as string }))
   out.checkins = Object.fromEntries((checkins.data ?? []).map(r => [r.date, { ...(r.data as CheckIn), date: r.date }]))
   Object.keys(tables).forEach((t, i) => {
     const name = t as keyof typeof tables
@@ -61,24 +65,38 @@ export async function pull(): Promise<Partial<State> | null> {
 }
 
 let queue = Promise.resolve()
+let failedFrom: State | null = null // oldest state not yet written, if a write failed
+
+export type SyncStatus = 'idle' | 'saving' | 'saved' | 'error'
+const listeners = new Set<(s: SyncStatus) => void>()
+export function onSyncStatus(fn: (s: SyncStatus) => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
+const emit = (s: SyncStatus) => listeners.forEach(fn => fn(s))
 
 export function push(prev: State, next: State) {
   if (!supabase || !next.signedIn) return
-  queue = queue.then(() => write(prev, next)).catch(e => console.error('[sevana] sync failed', e))
+  const from = failedFrom ?? prev
+  emit('saving')
+  queue = queue.then(async () => {
+    try { await write(from, next); failedFrom = null; emit('saved') }
+    catch (e) { failedFrom = from; emit('error'); console.error('[sevana] sync failed, will retry with the next change', e) }
+  })
 }
+
+/** Throws if Supabase returned an error, so a failed write is retried instead of lost. */
+function ok<T extends { error: unknown }>(r: T): T { if (r.error) throw r.error; return r }
 
 async function write(prev: State, next: State) {
   const sb = supabase!
   const { data: { user } } = await sb.auth.getUser()
   if (!user) return
 
-  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.account?.name !== next.account?.name) {
-    await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: next.profile, life_chapters: next.lifeChapters }).eq('id', user.id)
+  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.account?.name !== next.account?.name) {
+    ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs }, life_chapters: next.lifeChapters }).eq('id', user.id))
   }
 
   if (prev.checkins !== next.checkins) {
     const changed = Object.values(next.checkins).filter(c => prev.checkins[c.date] !== c)
-    if (changed.length) await sb.from('checkins').upsert(changed.map(c => ({ user_id: user.id, date: c.date, data: c })), { onConflict: 'user_id,date' })
+    if (changed.length) ok(await sb.from('checkins').upsert(changed.map(c => ({ user_id: user.id, date: c.date, data: c })), { onConflict: 'user_id,date' }))
   }
 
   for (const t of Object.keys(tables) as (keyof typeof tables)[]) {
@@ -89,11 +107,11 @@ async function write(prev: State, next: State) {
     const after = new Set(b.map(x => x.id))
     const upserts = b.filter(x => before.get(x.id) !== x).map(x => ({ ...(tables[t].to as (v: unknown) => Row)(x), user_id: user.id }))
     const removed = a.filter(x => !after.has(x.id)).map(x => x.id)
-    if (upserts.length) await sb.from(t).upsert(upserts)
-    if (removed.length) await sb.from(t).delete().in('id', removed)
+    if (upserts.length) ok(await sb.from(t).upsert(upserts))
+    if (removed.length) ok(await sb.from(t).delete().in('id', removed))
   }
 
   if (next.sevaChat.length > prev.sevaChat.length) {
-    await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text })))
+    ok(await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text }))))
   }
 }

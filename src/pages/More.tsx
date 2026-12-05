@@ -395,8 +395,10 @@ export function Settings() {
   const toast = useToast()
   const [name, setName] = useState(state.account?.name ?? '')
   const [pw, setPw] = useState({ cur: '', next: '', confirm: '' })
-  const [twoStep, setTwoStep] = useState(false)
-  const [notif, setNotif] = useState({ checkin: true, appt: true, circle: true, product: false })
+  const twoStep = state.prefs.twoStep
+  const setTwoStep = (v: boolean) => update(s => ({ ...s, prefs: { ...s.prefs, twoStep: v } }))
+  const notif = state.prefs.notifications
+  const setNotif = (v: typeof notif) => update(s => ({ ...s, prefs: { ...s.prefs, notifications: v } }))
   const [confirmDelete, setConfirmDelete] = useState(false)
   return (
     <>

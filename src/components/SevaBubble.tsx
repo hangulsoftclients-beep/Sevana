@@ -18,15 +18,17 @@ export function SevaBubble() {
   const end = useRef<HTMLDivElement>(null)
   const { title, tips } = pageTips(pathname, state)
 
-  // Show a short hint for each new page, once per page per session.
+  // Show a short hint when the page changes or your data gives Seva something new to say.
+  const lead = tips[0]?.text ?? ''
+  useEffect(() => { setOpen(false) }, [pathname])
   useEffect(() => {
-    setOpen(false)
-    const key = 'sevana.tip.' + pathname
+    if (!lead) return
+    const key = 'sevana.tip.' + pathname + '|' + lead
     if (sessionStorage.getItem(key)) { setTeaser(false); return }
     const show = setTimeout(() => { setTeaser(true); sessionStorage.setItem(key, '1') }, 1200)
     const hide = setTimeout(() => setTeaser(false), 9000)
     return () => { clearTimeout(show); clearTimeout(hide) }
-  }, [pathname])
+  }, [pathname, lead])
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, open, busy])
 

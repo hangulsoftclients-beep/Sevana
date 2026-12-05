@@ -46,6 +46,7 @@ export type CheckIn = {
   notable: string[]
   notableNote?: string
   quickNote?: string
+  custom?: Record<string, string>
 }
 
 export type Goal = { id: string; title: string; detail: string; status: 'active' | 'inactive'; createdAt: string }
@@ -53,6 +54,14 @@ export type JournalEntry = { id: string; date: string; text: string; goals: Reco
 export type TimelineEvent = { id: string; kind: 'health' | 'life'; type: string; title: string; start: string; end?: string; ongoing?: boolean; details?: string }
 export type CarePerson = { id: string; name: string; role: string; startDate: string; past?: boolean }
 export type Appointment = { id: string; title: string; provider: string; when: string; location: string; notes: string }
+
+export type CustomItem = { name: string; type: 'yesno' | 'options'; options: string[] }
+export type Prefs = {
+  customItems: CustomItem[]
+  notifications: { checkin: boolean; appt: boolean; circle: boolean; product: boolean }
+  twoStep: boolean
+}
+export const defaultPrefs: Prefs = { customItems: [], notifications: { checkin: true, appt: true, circle: true, product: false }, twoStep: false }
 
 export type State = {
   account: { name: string; email: string; password: string; verified: boolean } | null
@@ -68,6 +77,7 @@ export type State = {
   careTeam: CarePerson[]
   appointments: Appointment[]
   sevaChat: { from: 'me' | 'seva'; text: string }[]
+  prefs: Prefs
 }
 
 const emptyProfile: Profile = {
@@ -90,6 +100,7 @@ export const initialState: State = {
   careTeam: [],
   appointments: [],
   sevaChat: [],
+  prefs: defaultPrefs,
 }
 
 const KEY = 'sevana.survivor.v1'
@@ -97,7 +108,7 @@ const KEY = 'sevana.survivor.v1'
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...initialState, ...JSON.parse(raw) }
+    if (raw) { const v = JSON.parse(raw); return { ...initialState, ...v, prefs: { ...defaultPrefs, ...(v.prefs ?? {}) } } }
   } catch { /* ignore */ }
   return initialState
 }

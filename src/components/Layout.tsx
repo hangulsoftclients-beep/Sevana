@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   House, MessageCircleHeart, ClipboardList, Cross, Clock, ChartColumn, User, Target,
   NotebookPen, Share2, Users, Globe, Settings, Lock, LogOut, Search, Bell,
@@ -7,6 +7,7 @@ import {
 import logo from '../assets/illustrations/logo.png'
 import { isUnlocked, initials, useStore } from '../store'
 import { supabase } from '../lib/auth'
+import { onSyncStatus, type SyncStatus } from '../lib/sync'
 
 type Item = { to: string; label: string; icon: ReactNode; feature?: string }
 const groups: { title?: string; items: Item[] }[] = [
@@ -70,11 +71,19 @@ export function Sidebar() {
   )
 }
 
+function SyncNotice() {
+  const [status, setStatus] = useState<SyncStatus>('idle')
+  useEffect(() => onSyncStatus(setStatus), [])
+  if (status !== 'error') return null
+  return <div className="sync-notice" role="status">Couldn’t save to the cloud. Your changes are kept on this device and will retry automatically.</div>
+}
+
 export function AppLayout() {
   return (
     <div className="shell">
       <Sidebar />
       <main className="main"><Outlet /></main>
+      <SyncNotice />
     </div>
   )
 }

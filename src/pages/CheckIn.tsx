@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Smile, Moon, Zap, Star, Utensils, Flame, Footprints, Wind, Heart, Pill, Plus, Minus, ListChecks, Loader, SlidersHorizontal,
   ChevronLeft, ChevronRight, Upload, PenLine, ImagePlus, Check, X, Sparkles, Pencil, Trash2, Lock,
@@ -113,17 +113,30 @@ export default function CheckIn() {
   const [tab, setTab] = useState<'snapshot' | 'note'>('snapshot')
   const blank: CI = { date, notable: [], sleep: 7 }
   const [entry, setEntry] = useState<CI>(state.checkins[date] ?? blank)
-  const [custom, setCustom] = useState<{ name: string; type: 'yesno' | 'options'; options: string[]; value?: string }[]>([])
   const [addingCustom, setAddingCustom] = useState(false)
   const [newCustom, setNewCustom] = useState({ name: '', type: 'yesno' as 'yesno' | 'options', options: '' })
   const [trackOpen, setTrackOpen] = useState(false)
   const [saved, setSaved] = useState(false)
-  const set = (p: Partial<CI>) => { setEntry({ ...entry, ...p }); setSaved(false) }
-  const pick = (d: string) => { setDate(d); setEntry(state.checkins[d] ?? { date: d, notable: [], sleep: 7 }); setSaved(false) }
-  const save = () => {
-    update(s => ({ ...s, checkins: { ...s.checkins, [date]: { ...entry, date } } }))
-    setSaved(true); toast.show('Check-in saved')
-  }
+  const [dirty, setDirty] = useState(false)
+  const set = (p: Partial<CI>) => { setEntry({ ...entry, ...p }); setSaved(false); setDirty(true) }
+  const commit = () => update(s => ({ ...s, checkins: { ...s.checkins, [date]: { ...entry, date } } }))
+  const pick = (d: string) => { if (dirty) commit(); setDate(d); setEntry(state.checkins[d] ?? { date: d, notable: [], sleep: 7 }); setSaved(false); setDirty(false) }
+  const save = () => { commit(); setDirty(false); setSaved(true); toast.show('Check-in saved') }
+  // Auto-save: every change is stored (and synced to the backend) a moment after you stop typing.
+  useEffect(() => {
+    if (!dirty) return
+    const t = setTimeout(() => { commit(); setDirty(false); setSaved(true) }, 900)
+    return () => clearTimeout(t)
+  }, [entry, dirty]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Save anything still pending if you leave the page right after a change.
+  const pending = useRef({ dirty, entry, date })
+  pending.current = { dirty, entry, date }
+  useEffect(() => () => {
+    const p = pending.current
+    if (p.dirty) update(s => ({ ...s, checkins: { ...s.checkins, [p.date]: { ...p.entry, date: p.date } } }))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const custom = state.prefs.customItems
+  const setCustomItems = (items: typeof custom) => update(s => ({ ...s, prefs: { ...s.prefs, customItems: items } }))
   const canCustom = isUnlocked(state.plan, 'goals')
   const medNames = state.profile.medicines.map(m => m.name)
   const marked = new Set(Object.keys(state.checkins))
@@ -198,11 +211,11 @@ export default function CheckIn() {
                     {custom.map((c, i) => (
                       <div key={i} className="stack" style={{ gap: 8 }}>
                         <div className="between"><div className="row small" style={{ fontWeight: 500 }}>{c.name}<span className="badge badge-sage">Custom</span></div>
-                          <div className="row"><Pencil size={13} /><Trash2 size={13} color="var(--danger)" style={{ cursor: 'pointer' }} onClick={() => setCustom(custom.filter((_, j) => j !== i))} /></div></div>
+                          <div className="row"><Pencil size={13} /><Trash2 size={13} color="var(--danger)" style={{ cursor: 'pointer' }} onClick={() => setCustomItems(custom.filter((_, j) => j !== i))} /></div></div>
                         <div className={c.type === 'yesno' ? 'grid-2' : 'stack'} style={{ gap: 8 }}>
                           {(c.type === 'yesno' ? ['Yes', 'No'] : c.options).map(o => (
-                            <button key={o} onClick={() => setCustom(custom.map((x, j) => j === i ? { ...x, value: o } : x))}
-                              style={{ height: 34, borderRadius: 8, border: `1px solid ${c.value === o ? '#8B6CD9' : 'transparent'}`, background: c.value === o ? '#f3effc' : '#f6f7f7', fontSize: 12, textAlign: c.type === 'yesno' ? 'center' : 'left', padding: '0 12px' }}>{o}</button>
+                            <button key={o} onClick={() => set({ custom: { ...(entry.custom ?? {}), [c.name]: o } })}
+                              style={{ height: 34, borderRadius: 8, border: `1px solid ${entry.custom?.[c.name] === o ? '#8B6CD9' : 'transparent'}`, background: entry.custom?.[c.name] === o ? '#f3effc' : '#f6f7f7', fontSize: 12, textAlign: c.type === 'yesno' ? 'center' : 'left', padding: '0 12px' }}>{o}</button>
                           ))}
                         </div>
                       </div>
@@ -231,7 +244,7 @@ export default function CheckIn() {
             )}
           </div>
           <div className="card between">
-            <span className="tiny" style={{ fontWeight: 500 }}>{saved ? 'Saved just now' : 'Auto-saved just now'}</span>
+            <span className="tiny" style={{ fontWeight: 500 }}>{dirty ? 'Saving…' : saved ? 'Saved' : state.checkins[date] ? 'Saved' : 'Changes save automatically'}</span>
             <button className="btn btn-primary" style={{ minWidth: 200 }} onClick={save}>Save</button>
           </div>
         </div>
@@ -258,7 +271,7 @@ export default function CheckIn() {
           <Seg value={newCustom.type} onChange={v => setNewCustom({ ...newCustom, type: v })} options={[{ value: 'yesno', label: 'Yes / No' }, { value: 'options', label: 'Choices' }]} />
           {newCustom.type === 'options' && <div className="field"><label className="label">Choices (comma separated)</label><input className="input" placeholder="coffee, tea" value={newCustom.options} onChange={e => setNewCustom({ ...newCustom, options: e.target.value })} /></div>}
           <button className="btn btn-primary" disabled={!newCustom.name.trim()} onClick={() => {
-            setCustom([...custom, { name: newCustom.name.trim(), type: newCustom.type, options: newCustom.options.split(',').map(s => s.trim()).filter(Boolean) }])
+            setCustomItems([...custom, { name: newCustom.name.trim(), type: newCustom.type, options: newCustom.options.split(',').map(s => s.trim()).filter(Boolean) }])
             setNewCustom({ name: '', type: 'yesno', options: '' }); setAddingCustom(false)
           }}>Add</button>
         </Modal>

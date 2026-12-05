@@ -21,8 +21,74 @@ export function scriptedReply(text: string, state: State): string {
   return 'Thank you for sharing that. What feels most important about it to you right now? If you’d like, one small next step could be writing it in today’s check-in.'
 }
 
-/** Page-aware suggestions shown in the Seva bubble. */
+// Check-in scales are stored 1-based (1 = first option).
+const MOOD = ['', 'very low', 'low', 'steady', 'elevated', 'very elevated']
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+/**
+ * Suggestions built from what the person has entered: check-ins, notes, goals, journal,
+ * appointments and what they last told Seva. Most relevant first.
+ */
+export function dataInsights(state: State): Tip[] {
+  const out: Tip[] = []
+  const days = Object.values(state.checkins).sort((a, b) => a.date.localeCompare(b.date))
+  const today = toISO(new Date())
+  const last = days[days.length - 1]
+  const recent = days.slice(-7)
+
+  // What they last said to Seva.
+  const lastSaid = [...state.sevaChat].reverse().find(m => m.from === 'me')?.text.toLowerCase() ?? ''
+  if (/(sleep|slept|tired|insomnia)/.test(lastSaid)) out.push({ text: 'You mentioned sleep earlier. How was last night?', ask: 'Last night my sleep was…' })
+  else if (/(anxious|anxiety|worried|panic|stress)/.test(lastSaid)) out.push({ text: 'You told me you were feeling anxious. How are you holding up now?', ask: 'Right now I feel…' })
+  else if (/(doctor|appointment)/.test(lastSaid)) out.push({ text: 'Still preparing for your doctor visit? I can help you list what to say.', ask: 'Help me prepare for my doctor visit.' })
+
+  if (last) {
+    const when = last.date === today ? 'today' : 'in your last check-in'
+    if (last.mood !== undefined && last.mood <= 2) out.push({ text: `Your mood was ${MOOD[last.mood]} ${when}. Do you want to talk about it?`, ask: `My mood has been ${MOOD[last.mood]}. Can we talk?` })
+    if (last.mood !== undefined && last.mood >= 4) out.push({ text: `You logged your mood as ${MOOD[last.mood]} ${when}. Worth noting how sleep and energy feel too.`, to: '/app/check-in' })
+    if (last.sleep !== undefined && last.sleep < 6) out.push({ text: `You slept about ${last.sleep} hours ${when === 'today' ? 'last night' : 'that night'}. Want a few ideas for a calmer evening?`, ask: 'I have not been sleeping well. Any small ideas?' })
+    if (last.calm !== undefined && last.calm <= 2) out.push({ text: 'You noted feeling anxious. A slow breathing minute can help, only if you want to try.', ask: 'Can you guide me through a short breathing exercise?' })
+    if (last.medication === 'none' || last.medication === 'partial') out.push({ text: 'Medicine was missed or partial. If something is making it hard, it may help to note it for your care team.', to: '/app/care' })
+    if (last.notable.length) out.push({ text: `You marked “${last.notable[0]}” as notable. Want to add it to your timeline?`, to: '/app/timeline' })
+    if (last.quickNote) out.push({ text: `You wrote: “${last.quickNote.slice(0, 60)}${last.quickNote.length > 60 ? '…' : ''}”. Want to talk it through?`, ask: `About my note: ${last.quickNote}` })
+  }
+  if (recent.length >= 4) {
+    const sleeps = recent.map(c => c.sleep).filter((x): x is number => x !== undefined)
+    if (sleeps.length >= 4 && avg(sleeps) < 6) out.push({ text: `Your sleep averaged ${avg(sleeps).toFixed(1)} hours over your last ${sleeps.length} check-ins.`, ask: 'What patterns do you see in my sleep?' })
+    const moods = recent.map(c => c.mood).filter((x): x is number => x !== undefined)
+    if (moods.length >= 4) {
+      const half = Math.floor(moods.length / 2)
+      const diff = avg(moods.slice(half)) - avg(moods.slice(0, half))
+      if (diff <= -0.75) out.push({ text: 'Your mood has been trending lower over the last few days. I’m here if you want to talk.', ask: 'My mood has been lower lately.' })
+      if (diff >= 0.75) out.push({ text: 'Your mood has been lifting over the last few days. What has been helping?', ask: 'Something that helped me lately is…' })
+    }
+  }
+  if (!state.checkins[today]) out.push({ text: 'You haven’t checked in today. It takes about a minute.', to: '/app/check-in' })
+
+  const active = state.goals.filter(g => g.status === 'active')
+  const lastJournal = [...state.journal].sort((a, b) => b.date.localeCompare(a.date))[0]
+  if (lastJournal) {
+    const done = active.filter(g => lastJournal.goals?.[g.id] === 'done')
+    if (done[0]) out.push({ text: `You marked “${done[0].title}” as done in your journal. That’s worth celebrating.` })
+  }
+  if (active[0] && isUnlocked(state.plan, 'goals')) out.push({ text: `How is “${active[0].title}” going this week?`, ask: `Let's talk about my goal: ${active[0].title}` })
+
+  const appt = state.appointments.find(a => { const t = Date.parse(a.when); return !isNaN(t) && t > Date.now() && t - Date.now() < 7 * 864e5 })
+  if (appt) out.push({ text: `You have “${appt.title}” coming up. Want help preparing?`, ask: `Help me prepare for ${appt.title}.` })
+  return out
+}
+
+/** Page-aware suggestions shown in the Seva bubble, led by what the person has entered. */
 export function pageTips(path: string, state: State): { title: string; tips: Tip[] } {
+  const base = basePageTips(path, state)
+  const p = path.replace(/\/$/, '')
+  const insights = p.startsWith('/onboarding') ? [] : dataInsights(state).filter(t => !(t.to && p === t.to.split('?')[0]))
+  const seen = new Set<string>()
+  const tips = [...insights.slice(0, 2), ...base.tips].filter(t => !seen.has(t.text) && seen.add(t.text)).slice(0, 4)
+  return { title: base.title, tips }
+}
+
+function basePageTips(path: string, state: State): { title: string; tips: Tip[] } {
   const name = state.profile.firstName || state.account?.name?.split(' ')[0] || 'there'
   const today = toISO(new Date())
   const checkedToday = !!state.checkins[today]
