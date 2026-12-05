@@ -155,6 +155,9 @@ function basePageTips(path: string, state: State): { title: string; tips: Tip[] 
   return { title: 'Seva', tips: [{ text: 'How are you feeling right now?', ask: 'I want to talk about how I feel.' }] }
 }
 
+/** Seva's replies are shown as plain text, so drop markdown marks like **bold**. */
+const plain = (t: string) => t.replace(/\*\*|__|`/g, '')
+
 /**
  * Ask Seva. Uses the `seva-chat` Supabase Edge Function (real AI) when it is deployed,
  * and falls back to scripted replies otherwise. The reply streams in: `onText` gets the
@@ -179,9 +182,9 @@ export async function askSeva(history: ChatMsg[], page: string, state: State, on
             const { value, done } = await reader.read()
             if (done) break
             text += value
-            onText?.(text)
+            onText?.(plain(text))
           }
-          if (text.trim()) return text.trim()
+          if (text.trim()) return plain(text).trim()
         }
       }
     } catch { /* fall through */ }

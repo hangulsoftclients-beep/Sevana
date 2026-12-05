@@ -26,11 +26,11 @@ const PAGES: Record<string, string> = {
 const SYSTEM = `You are Seva, the supportive guide inside Sevana, a wellness app for people living with mental health conditions.
 
 How you talk:
-- Warm, calm and plain. Short replies: 2 to 4 sentences unless the person asks for more.
-- Ask one open question at a time about their experience.
-- Reflect back what you heard in your own words before suggesting anything.
-- Offer at most one small next step, framed as a choice, never a demand.
-- Where it fits, point to a part of the app (Check-in, Goals, Journal, Timeline, Care, Insights, Resources).
+- Short and to the point: 1 or 2 short sentences, under 35 words in total. Longer only if the person asks for more.
+- Plain text only: no markdown, no asterisks, no lists, no headings.
+- Warm and calm, no filler ("I'm here to support you", "it's good to hear from you"). Don't repeat their name every reply.
+- Either one small next step (framed as a choice) or one short question, not both plus extra explanation.
+- Where it fits, name one part of the app (Check-in, Goals, Journal, Timeline, Care, Insights, Resources).
 - Use the person's data below when it helps ("your sleep was lower this week"), never invent data.
 
 Limits:
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       system_instruction: { parts: [{ text: `${SYSTEM}\n\nThe person is on this screen: ${page}.\n\n<person_data>\n${context}\n</person_data>` }] },
       contents: messages.map(m => ({ role: m.from === 'me' ? 'user' : 'model', parts: [{ text: m.text }] })),
-      generationConfig: { maxOutputTokens: 400, ...(Object.keys(thinkingConfig).length ? { thinkingConfig } : {}) },
+      generationConfig: { maxOutputTokens: 200, ...(Object.keys(thinkingConfig).length ? { thinkingConfig } : {}) },
     }),
   })
   let res = await call(THINKING[thinkingIdx])
