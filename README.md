@@ -42,3 +42,11 @@ Everything is stored in the browser (`localStorage`, see `src/store.tsx`) so the
 Poppins; sage `#6B9888`, light sage `#F0F5F3`, dark green `#2D4039`, text `#00081F` / `#545A69`, borders `#E6E6E9`; pill buttons and inputs. See `src/index.css`.
 
 Illustrations in `src/assets/illustrations` were cut from Figma renders. Replace them with the original exports from Figma for full resolution.
+
+## Email verification codes (Supabase Auth)
+
+1. Copy `.env.example` to `.env` and fill in your Supabase Project URL and anon key.
+2. In Supabase → Authentication → Email Templates, make **Confirm signup** and **Reset password** send the code: use `{{ .Token }}` in the template instead of `{{ .ConfirmationURL }}`.
+3. Restart `npm run dev`. Sign up, Resend and Forgot password now send real 6-digit codes.
+
+Without these keys the app runs in preview mode: no email is sent and any 6-digit code is accepted.

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, CircleCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck } from 'lucide-react'
+import { emailEnabled, resendSignupCode, sendResetCode, signIn, signUp, updatePassword, verifyResetCode, verifySignupCode } from '../lib/auth'
 import logo from '../assets/illustrations/logo.png'
 import logoMark from '../assets/illustrations/logo-mark.png'
 import signupArt from '../assets/illustrations/signup.png'
@@ -12,9 +13,11 @@ import rolePartner from '../assets/illustrations/role-partner.png'
 import { PasswordInput, Modal } from '../components/ui'
 import { useStore } from '../store'
 
-function AuthFrame({ art, heading, caption, children }: { art: string; heading?: ReactNode; caption?: ReactNode; children: ReactNode }) {
+function AuthFrame({ art, heading, caption, children, back }: { art: string; heading?: ReactNode; caption?: ReactNode; children: ReactNode; back?: string }) {
+  const nav = useNavigate()
   return (
-    <div className="auth">
+    <div className="auth" style={{ position: 'relative' }}>
+      {back && <button className="btn btn-outline btn-sm" style={{ position: 'absolute', top: 20, left: 20 }} onClick={() => nav(back)}><ArrowLeft size={14} />Back</button>}
       <div className="auth-art">
         {heading && <h2>{heading}</h2>}
         <img src={art} alt="" style={{ width: '100%', maxWidth: 560 }} className="blend" />
@@ -39,13 +42,18 @@ export function Signup() {
   const nav = useNavigate()
   const [f, setF] = useState({ name: '', email: '', pw: '', pw2: '', agree: false })
   const [err, setErr] = useState('')
-  const submit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!f.name.trim()) return setErr('Please add your name.')
     if (!emailOk(f.email)) return setErr('Please enter a valid email.')
     if (f.pw.length < 8) return setErr('Use at least 8 characters for your password.')
     if (f.pw !== f.pw2) return setErr("Passwords don't match. Try again")
     if (!f.agree) return setErr('Please agree to the Terms of Service and Privacy Policy.')
+    setBusy(true); setErr('')
+    const r = await signUp(f.email.trim(), f.pw, f.name.trim())
+    setBusy(false)
+    if (r.error) return setErr(r.error)
     update(s => ({ ...s, account: { name: f.name.trim(), email: f.email, password: f.pw, verified: false } }))
     nav('/verify')
   }
@@ -69,7 +77,7 @@ export function Signup() {
           <span>I agree to the <a className="link-u" href="#">Terms of Service</a> and <a className="link-u" href="#">Privacy Policy</a></span>
         </label>
         {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
-        <button className="btn btn-primary btn-block btn-lg" type="submit">Sign Up</button>
+        <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Sign Up'}</button>
         <div className="small muted" style={{ textAlign: 'center', fontWeight: 500 }}>
           Already have an account? <Link className="link" to="/login">Sign In</Link>
         </div>
@@ -102,26 +110,41 @@ export function Otp({ onDone }: { onDone: (code: string) => void }) {
   )
 }
 
-export function Verify({ next = '/create-account' }: { next?: string }) {
-  const { update } = useStore()
+export function Verify({ mode = 'signup' }: { mode?: 'signup' | 'reset' }) {
+  const { state, update } = useStore()
   const nav = useNavigate()
+  const email = mode === 'reset' ? sessionStorage.getItem('sevana.resetEmail') ?? '' : state.account?.email ?? ''
   const [code, setCode] = useState('')
-  const [sent, setSent] = useState(false)
+  const [err, setErr] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const verify = async () => {
+    setBusy(true); setErr('')
+    const r = mode === 'reset' ? await verifyResetCode(email, code) : await verifySignupCode(email, code)
+    setBusy(false)
+    if (r.error) return setErr(r.error.includes('expired') ? 'This code has expired. Tap Resend for a new one.' : 'That code doesn’t match. Check your email and try again.')
+    if (mode === 'reset') return nav('/new-password')
+    update(s => ({ ...s, account: s.account ? { ...s.account, verified: true } : s.account }))
+    nav('/create-account')
+  }
+  const resend = async () => {
+    setErr(''); setNote('')
+    const r = mode === 'reset' ? await sendResetCode(email) : await resendSignupCode(email)
+    if (r.error) setErr(r.error); else setNote(emailEnabled ? `A new code was sent to ${email}.` : 'Preview mode: no email is sent.')
+  }
   return (
-    <AuthFrame art={verifyArt}>
-      <Title title="Enter verification code" sub="We’ve sent a verification code on your email. Please check your inbox." />
+    <AuthFrame art={verifyArt} back={mode === 'reset' ? '/forgot-password' : '/signup'}>
+      <Title title="Enter verification code" sub={email ? `We’ve sent a verification code to ${email}. Please check your inbox.` : 'We’ve sent a verification code on your email. Please check your inbox.'} />
       <div className="field" style={{ gap: 10 }}>
         <label className="label" style={{ fontSize: 13 }}>Enter your verification code</label>
         <Otp onDone={setCode} />
-        <div className="tiny muted">Preview: any 6 digits work.</div>
+        {!emailEnabled && <div className="tiny muted">Preview mode: email sending isn’t connected yet, so any 6 digits work.</div>}
+        {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
+        {note && <div className="small" style={{ color: 'var(--sage)' }}>{note}</div>}
       </div>
-      <button className="btn btn-primary btn-block btn-lg" disabled={code.length < 6}
-        onClick={() => {
-          update(s => ({ ...s, account: s.account ? { ...s.account, verified: true } : s.account }))
-          nav(next)
-        }}>Verify <ArrowRight size={14} /></button>
+      <button className="btn btn-primary btn-block btn-lg" disabled={code.length < 6 || busy} onClick={verify}>{busy ? 'Checking…' : 'Verify'} <ArrowRight size={14} /></button>
       <div className="small muted" style={{ textAlign: 'center', fontWeight: 500 }}>
-        Didn’t receive a code? <button className="link" onClick={() => setSent(true)}>{sent ? 'Sent again' : 'Resend'}</button>
+        Didn’t receive a code? <button className="link" onClick={resend}>Resend</button>
       </div>
     </AuthFrame>
   )
@@ -133,12 +156,13 @@ export function Login() {
   const [email, setEmail] = useState(state.account?.email ?? '')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!emailOk(email)) return setErr('Please enter a valid email.')
     if (!pw) return setErr('Please enter your password.')
+    if (emailEnabled) { const r = await signIn(email.trim(), pw); if (r.error) return setErr(r.error) }
     // Preview: if no account exists yet, create a demo one so the app can be explored.
-    if (state.account && state.account.email === email && state.account.password !== pw) return setErr('That password doesn’t match.')
+    if (!emailEnabled && state.account && state.account.email === email && state.account.password !== pw) return setErr('That password doesn’t match.')
     update(s => ({
       ...s,
       account: s.account && s.account.email === email ? s.account : { name: 'Alex Williams', email, password: pw, verified: true },
@@ -172,12 +196,23 @@ export function Login() {
 export function ForgotPassword() {
   const nav = useNavigate()
   const [email, setEmail] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async () => {
+    setBusy(true); setErr('')
+    const r = await sendResetCode(email.trim())
+    setBusy(false)
+    if (r.error) return setErr(r.error)
+    sessionStorage.setItem('sevana.resetEmail', email.trim())
+    nav('/reset-code')
+  }
   return (
-    <AuthFrame art={passwordArt}>
+    <AuthFrame art={passwordArt} back="/login">
       <Title title="Forgot password?" sub="Enter your email and we’ll send you a link to reset your password." />
       <div className="field"><label className="label">Email</label>
         <input className="input" placeholder="Enter your email" value={email} onChange={e => setEmail(e.target.value)} /></div>
-      <button className="btn btn-primary btn-block btn-lg" disabled={!emailOk(email)} onClick={() => nav('/reset-code')}>Get Started <ArrowRight size={14} /></button>
+      {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
+      <button className="btn btn-primary btn-block btn-lg" disabled={!emailOk(email) || busy} onClick={send}>{busy ? 'Sending…' : 'Send code'} <ArrowRight size={14} /></button>
       <div className="small muted" style={{ textAlign: 'center', fontWeight: 500 }}>
         Already have an account? <Link className="link" to="/login">Sign In</Link>
       </div>
@@ -191,9 +226,10 @@ export function NewPassword() {
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [done, setDone] = useState(false)
+  const [err, setErr] = useState('')
   const mismatch = pw2.length > 0 && pw !== pw2
   return (
-    <AuthFrame art={passwordArt}>
+    <AuthFrame art={passwordArt} back="/login">
       <Title title="Create new password?" sub="Enter your new password." />
       <div className="field"><label className="label">New password</label>
         <PasswordInput placeholder="Enter your password" value={pw} onChange={setPw} />
@@ -202,8 +238,13 @@ export function NewPassword() {
         <PasswordInput placeholder="Re-enter your password" value={pw2} onChange={setPw2} />
         {mismatch && <span className="tiny" style={{ color: 'var(--danger)' }}>Passwords don't match. Try again</span>}</div>
       <button className="btn btn-primary btn-block btn-lg" disabled={pw.length < 8 || pw !== pw2}
-        onClick={() => { update(s => ({ ...s, account: s.account ? { ...s.account, password: pw } : s.account })); setDone(true) }}>
+        onClick={async () => {
+          const r = await updatePassword(pw)
+          if (r.error) return setErr(r.error)
+          update(s => ({ ...s, account: s.account ? { ...s.account, password: pw } : s.account })); setDone(true)
+        }}>
         Update password</button>
+      {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
       {done && (
         <Modal title="" onClose={() => nav('/login')} width={398}>
           <div className="stack" style={{ alignItems: 'center', gap: 10, textAlign: 'center', paddingBottom: 10 }}>

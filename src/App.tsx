@@ -25,7 +25,7 @@ export default function App() {
       <Route path="/verify" element={<Verify />} />
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-code" element={<Verify next="/new-password" />} />
+      <Route path="/reset-code" element={<Verify mode="reset" />} />
       <Route path="/new-password" element={<NewPassword />} />
       <Route path="/create-account" element={<CreateAccount />} />
       <Route path="/care-partner" element={<CarePartnerSoon />} />
