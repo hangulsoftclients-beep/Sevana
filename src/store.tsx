@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { supabase } from './lib/auth'
+import { pull, push } from './lib/sync'
 
 /*
  * Local data layer for the Survivor role.
@@ -105,7 +107,26 @@ const StoreCtx = createContext<Ctx | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load)
+  const synced = useRef(state)
+  const skip = useRef(false)
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage unavailable */ } }, [state])
+
+  // Supabase: load this user's data after sign in, then write each change back.
+  useEffect(() => {
+    if (!supabase) return
+    const load = async () => {
+      const remote = await pull()
+      if (!remote) return
+      skip.current = true
+      setState(s => ({ ...s, ...remote, signedIn: true }))
+    }
+    const { data } = supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') void load() })
+    return () => data.subscription.unsubscribe()
+  }, [])
+  useEffect(() => {
+    if (skip.current) { skip.current = false; synced.current = state; return }
+    if (synced.current !== state) { push(synced.current, state); synced.current = state }
+  }, [state])
   return (
     <StoreCtx.Provider value={{ state, update: setState, reset: () => setState(initialState) }}>
       {children}
@@ -119,7 +140,7 @@ export function useStore() {
   return ctx
 }
 
-export const uid = () => Math.random().toString(36).slice(2, 10)
+export const uid = () => crypto.randomUUID()
 export const todayISO = () => toISO(new Date())
 export function toISO(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0')

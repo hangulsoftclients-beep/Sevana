@@ -14,8 +14,9 @@ export const emailEnabled = !!supabase
 
 export type Result = { error?: string }
 const wrap = async (p: Promise<{ error: { message: string } | null }>): Promise<Result> => {
-  try { const { error } = await p; return error ? { error: error.message } : {} }
-  catch (e) { return { error: e instanceof Error ? e.message : 'Something went wrong. Please try again.' } }
+  const friendly = (m: string) => /failed to fetch|network/i.test(m) ? 'Couldn’t reach the server. Check your internet connection and try again.' : m
+  try { const { error } = await p; return error ? { error: friendly(error.message) } : {} }
+  catch (e) { return { error: friendly(e instanceof Error ? e.message : 'Something went wrong. Please try again.') } }
 }
 
 /** Creates the account; Supabase emails a 6-digit code. */

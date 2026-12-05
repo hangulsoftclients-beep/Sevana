@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import logo from '../assets/illustrations/logo.png'
 import { isUnlocked, initials, useStore } from '../store'
+import { supabase } from '../lib/auth'
 
 type Item = { to: string; label: string; icon: ReactNode; feature?: string }
 const groups: { title?: string; items: Item[] }[] = [
@@ -61,7 +62,7 @@ export function Sidebar() {
           <div className="tiny muted">Survivor</div>
         </div>
         <button className="icon-btn" title="Log out" style={{ color: 'var(--danger)' }}
-          onClick={() => { update(s => ({ ...s, signedIn: false })); nav('/login') }}>
+          onClick={() => { void supabase?.auth.signOut(); update(s => ({ ...s, signedIn: false })); nav('/login') }}>
           <LogOut size={16} />
         </button>
       </div>

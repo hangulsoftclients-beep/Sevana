@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CircleCheck } from 'lucide-react'
+import { pull } from '../lib/sync'
 import { emailEnabled, resendSignupCode, sendResetCode, signIn, signUp, updatePassword, verifyResetCode, verifySignupCode } from '../lib/auth'
 import logo from '../assets/illustrations/logo.png'
 import logoMark from '../assets/illustrations/logo-mark.png'
@@ -54,7 +55,7 @@ export function Signup() {
     const r = await signUp(f.email.trim(), f.pw, f.name.trim())
     setBusy(false)
     if (r.error) return setErr(r.error)
-    update(s => ({ ...s, account: { name: f.name.trim(), email: f.email, password: f.pw, verified: false } }))
+    update(s => ({ ...s, account: { name: f.name.trim(), email: f.email, password: emailEnabled ? '' : f.pw, verified: false } }))
     nav('/verify')
   }
   return (
@@ -160,7 +161,13 @@ export function Login() {
     e.preventDefault()
     if (!emailOk(email)) return setErr('Please enter a valid email.')
     if (!pw) return setErr('Please enter your password.')
-    if (emailEnabled) { const r = await signIn(email.trim(), pw); if (r.error) return setErr(r.error) }
+    if (emailEnabled) {
+      const r = await signIn(email.trim(), pw)
+      if (r.error) return setErr(r.error.includes('not confirmed') ? 'Please verify your email first. Check your inbox for the code.' : r.error)
+      const remote = await pull()
+      update(s => ({ ...s, ...remote, account: { name: s.account?.name || email.split('@')[0]!, email, password: '', verified: true }, signedIn: true }))
+      return nav(remote?.onboarded ? '/app' : '/create-account')
+    }
     // Preview: if no account exists yet, create a demo one so the app can be explored.
     if (!emailEnabled && state.account && state.account.email === email && state.account.password !== pw) return setErr('That password doesn’t match.')
     update(s => ({
@@ -241,7 +248,7 @@ export function NewPassword() {
         onClick={async () => {
           const r = await updatePassword(pw)
           if (r.error) return setErr(r.error)
-          update(s => ({ ...s, account: s.account ? { ...s.account, password: pw } : s.account })); setDone(true)
+          if (!emailEnabled) update(s => ({ ...s, account: s.account ? { ...s.account, password: pw } : s.account })); setDone(true)
         }}>
         Update password</button>
       {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}

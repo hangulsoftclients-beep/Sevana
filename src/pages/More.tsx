@@ -12,6 +12,7 @@ import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { EventModal } from './Onboarding'
+import { emailEnabled, updatePassword } from '../lib/auth'
 import { initials, isUnlocked, recentCheckins, uid, useStore, type Appointment, type CarePerson } from '../store'
 
 /* ---------- Talk with Seva ---------- */
@@ -427,7 +428,7 @@ export function Settings() {
           </div>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             <button className="btn btn-outline btn-sm" onClick={() => setPw({ cur: '', next: '', confirm: '' })}>Cancel</button>
-            <button className="btn btn-primary btn-sm" disabled={pw.next.length < 8 || pw.next !== pw.confirm} onClick={() => { update(s => ({ ...s, account: s.account ? { ...s.account, password: pw.next } : s.account })); setPw({ cur: '', next: '', confirm: '' }); toast.show('Password updated') }}>Update password</button>
+            <button className="btn btn-primary btn-sm" disabled={pw.next.length < 8 || pw.next !== pw.confirm} onClick={async () => { const r = await updatePassword(pw.next); if (r.error) return toast.show(r.error); if (!emailEnabled) update(s => ({ ...s, account: s.account ? { ...s.account, password: pw.next } : s.account })); setPw({ cur: '', next: '', confirm: '' }); toast.show('Password updated') }}>Update password</button>
           </div>
           <div className="between card-muted"><div><div className="small" style={{ fontWeight: 600 }}>Two-step sign-in</div><div className="tiny muted">A code each time you sign in on a new device.</div></div>
             <Toggle on={twoStep} onChange={setTwoStep} /></div>

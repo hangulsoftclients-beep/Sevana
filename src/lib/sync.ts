@@ -1,0 +1,99 @@
+import { supabase } from './auth'
+import type { Appointment, CarePerson, CheckIn, Goal, JournalEntry, State, TimelineEvent } from '../store'
+
+/*
+ * Keeps the local store and Supabase in step.
+ * - pull(): after sign in, reads every table for this user into the store.
+ * - push(prev, next): after each change, writes only what changed.
+ * Row level security makes sure each user can only reach their own rows.
+ */
+
+type Row = Record<string, unknown> & { id: string }
+
+const tables = {
+  goals: {
+    to: (g: Goal): Row => ({ id: g.id, title: g.title, detail: g.detail, status: g.status }),
+    from: (r: Row): Goal => ({ id: r.id, title: r.title as string, detail: r.detail as string, status: r.status as Goal['status'], createdAt: (r.created_at as string).slice(0, 10) }),
+  },
+  journal_entries: {
+    to: (j: JournalEntry): Row => ({ id: j.id, date: j.date, body: j.text, goal_marks: j.goals }),
+    from: (r: Row): JournalEntry => ({ id: r.id, date: r.date as string, text: r.body as string, goals: r.goal_marks as JournalEntry['goals'] }),
+  },
+  timeline_events: {
+    to: (e: TimelineEvent): Row => ({ id: e.id, kind: e.kind, type: e.type, title: e.title, start_label: e.start, end_label: e.end ?? null, ongoing: !!e.ongoing, details: e.details ?? '' }),
+    from: (r: Row): TimelineEvent => ({ id: r.id, kind: r.kind as TimelineEvent['kind'], type: r.type as string, title: r.title as string, start: r.start_label as string, end: (r.end_label as string) ?? undefined, ongoing: r.ongoing as boolean, details: r.details as string }),
+  },
+  care_team: {
+    to: (p: CarePerson): Row => ({ id: p.id, name: p.name, role: p.role, start_date: p.startDate.slice(0, 10), past: !!p.past }),
+    from: (r: Row): CarePerson => ({ id: r.id, name: r.name as string, role: r.role as string, startDate: (r.start_date as string) ?? new Date().toISOString(), past: r.past as boolean }),
+  },
+  appointments: {
+    to: (a: Appointment): Row => ({ id: a.id, title: a.title, provider: a.provider, location: a.location, notes: `${a.when}${a.notes ? `\n${a.notes}` : ''}` }),
+    from: (r: Row): Appointment => { const [when, ...rest] = String(r.notes ?? '').split('\n'); return { id: r.id, title: r.title as string, provider: r.provider as string, location: r.location as string, when: when ?? '', notes: rest.join('\n') } },
+  },
+} as const
+
+const keyOf = { goals: 'goals', journal_entries: 'journal', timeline_events: 'timeline', care_team: 'careTeam', appointments: 'appointments' } as const
+
+export async function pull(): Promise<Partial<State> | null> {
+  if (!supabase) return null
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+  const [profile, checkins, ...lists] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).single(),
+    supabase.from('checkins').select('*'),
+    ...Object.keys(tables).map(t => supabase!.from(t).select('*').order('created_at')),
+  ])
+  const out: Partial<State> = {}
+  if (profile.data) {
+    const p = profile.data
+    out.plan = p.plan
+    out.onboarded = p.onboarded
+    out.lifeChapters = p.life_chapters ?? {}
+    if (p.details && Object.keys(p.details).length) out.profile = p.details
+  }
+  out.checkins = Object.fromEntries((checkins.data ?? []).map(r => [r.date, { ...(r.data as CheckIn), date: r.date }]))
+  Object.keys(tables).forEach((t, i) => {
+    const name = t as keyof typeof tables
+    ;(out as Record<string, unknown>)[keyOf[name]] = (lists[i]!.data ?? []).map(r => tables[name].from(r as Row))
+  })
+  return out
+}
+
+let queue = Promise.resolve()
+
+export function push(prev: State, next: State) {
+  if (!supabase || !next.signedIn) return
+  queue = queue.then(() => write(prev, next)).catch(e => console.error('[sevana] sync failed', e))
+}
+
+async function write(prev: State, next: State) {
+  const sb = supabase!
+  const { data: { user } } = await sb.auth.getUser()
+  if (!user) return
+
+  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.account?.name !== next.account?.name) {
+    await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: next.profile, life_chapters: next.lifeChapters }).eq('id', user.id)
+  }
+
+  if (prev.checkins !== next.checkins) {
+    const changed = Object.values(next.checkins).filter(c => prev.checkins[c.date] !== c)
+    if (changed.length) await sb.from('checkins').upsert(changed.map(c => ({ user_id: user.id, date: c.date, data: c })), { onConflict: 'user_id,date' })
+  }
+
+  for (const t of Object.keys(tables) as (keyof typeof tables)[]) {
+    const k = keyOf[t]
+    const a = prev[k] as { id: string }[], b = next[k] as { id: string }[]
+    if (a === b) continue
+    const before = new Map(a.map(x => [x.id, x]))
+    const after = new Set(b.map(x => x.id))
+    const upserts = b.filter(x => before.get(x.id) !== x).map(x => ({ ...(tables[t].to as (v: unknown) => Row)(x), user_id: user.id }))
+    const removed = a.filter(x => !after.has(x.id)).map(x => x.id)
+    if (upserts.length) await sb.from(t).upsert(upserts)
+    if (removed.length) await sb.from(t).delete().in('id', removed)
+  }
+
+  if (next.sevaChat.length > prev.sevaChat.length) {
+    await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text })))
+  }
+}
