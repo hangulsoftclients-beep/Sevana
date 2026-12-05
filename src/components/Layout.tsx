@@ -7,7 +7,7 @@ import {
 import logo from '../assets/illustrations/logo.png'
 import { isUnlocked, initials, useStore } from '../store'
 import { supabase } from '../lib/auth'
-import { onSyncStatus, type SyncStatus } from '../lib/sync'
+import { lastSyncError, onSyncStatus, type SyncStatus } from '../lib/sync'
 
 type Item = { to: string; label: string; icon: ReactNode; feature?: string }
 const groups: { title?: string; items: Item[] }[] = [
@@ -75,7 +75,12 @@ function SyncNotice() {
   const [status, setStatus] = useState<SyncStatus>('idle')
   useEffect(() => onSyncStatus(setStatus), [])
   if (status !== 'error') return null
-  return <div className="sync-notice" role="status">Couldn’t save to the cloud. Your changes are kept on this device and will retry automatically.</div>
+  return (
+    <div className="sync-notice" role="status">
+      Couldn’t save to the cloud. Your changes are kept on this device and will retry automatically.
+      {lastSyncError && <div style={{ marginTop: 4, fontSize: 11, opacity: .8, wordBreak: 'break-word' }}>Reason: {lastSyncError}</div>}
+    </div>
+  )
 }
 
 export function AppLayout() {

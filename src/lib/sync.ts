@@ -68,6 +68,7 @@ let queue = Promise.resolve()
 let failedFrom: State | null = null // oldest state not yet written, if a write failed
 
 export type SyncStatus = 'idle' | 'saving' | 'saved' | 'error'
+export let lastSyncError = ''
 const listeners = new Set<(s: SyncStatus) => void>()
 export function onSyncStatus(fn: (s: SyncStatus) => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
 const emit = (s: SyncStatus) => listeners.forEach(fn => fn(s))
@@ -77,26 +78,45 @@ export function push(prev: State, next: State) {
   const from = failedFrom ?? prev
   emit('saving')
   queue = queue.then(async () => {
-    try { await write(from, next); failedFrom = null; emit('saved') }
-    catch (e) { failedFrom = from; emit('error'); console.error('[sevana] sync failed, will retry with the next change', e) }
+    try { await write(from, next); failedFrom = null; lastSyncError = ''; emit('saved') }
+    catch (e) {
+      failedFrom = from
+      lastSyncError = describe(e)
+      emit('error')
+      console.error('[sevana] sync failed, will retry with the next change', e)
+    }
   })
 }
 
+function describe(e: unknown): string {
+  if (e && typeof e === 'object') {
+    const o = e as { where?: string; message?: string; code?: string; details?: string; hint?: string }
+    return [o.where, o.code, o.message, o.details, o.hint].filter(Boolean).join(' · ')
+  }
+  return String(e)
+}
+
 /** Throws if Supabase returned an error, so a failed write is retried instead of lost. */
-function ok<T extends { error: unknown }>(r: T): T { if (r.error) throw r.error; return r }
+function ok<T extends { error: unknown }>(r: T, where: string): T {
+  if (r.error) throw Object.assign({}, r.error as object, { where })
+  return r
+}
 
 async function write(prev: State, next: State) {
   const sb = supabase!
   const { data: { user } } = await sb.auth.getUser()
   if (!user) return
 
+  const errors: unknown[] = []
+  const step = async (fn: () => Promise<unknown>) => { try { await fn() } catch (e) { errors.push(e) } }
+
   if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.account?.name !== next.account?.name) {
-    ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs }, life_chapters: next.lifeChapters }).eq('id', user.id))
+    await step(async () => ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs }, life_chapters: next.lifeChapters }).eq('id', user.id), 'profiles'))
   }
 
   if (prev.checkins !== next.checkins) {
     const changed = Object.values(next.checkins).filter(c => prev.checkins[c.date] !== c)
-    if (changed.length) ok(await sb.from('checkins').upsert(changed.map(c => ({ user_id: user.id, date: c.date, data: c })), { onConflict: 'user_id,date' }))
+    if (changed.length) await step(async () => ok(await sb.from('checkins').upsert(changed.map(c => ({ user_id: user.id, date: c.date, data: c })), { onConflict: 'user_id,date' }), 'checkins'))
   }
 
   for (const t of Object.keys(tables) as (keyof typeof tables)[]) {
@@ -107,11 +127,12 @@ async function write(prev: State, next: State) {
     const after = new Set(b.map(x => x.id))
     const upserts = b.filter(x => before.get(x.id) !== x).map(x => ({ ...(tables[t].to as (v: unknown) => Row)(x), user_id: user.id }))
     const removed = a.filter(x => !after.has(x.id)).map(x => x.id)
-    if (upserts.length) ok(await sb.from(t).upsert(upserts))
-    if (removed.length) ok(await sb.from(t).delete().in('id', removed))
+    if (upserts.length) await step(async () => ok(await sb.from(t).upsert(upserts), t))
+    if (removed.length) await step(async () => ok(await sb.from(t).delete().in('id', removed), t))
   }
 
   if (next.sevaChat.length > prev.sevaChat.length) {
-    ok(await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text }))))
+    await step(async () => ok(await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text }))), 'seva_messages'))
   }
+  if (errors.length) throw errors[0]
 }
