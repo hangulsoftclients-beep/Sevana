@@ -7,7 +7,8 @@ import { BasicsStep, CareCircleStep, HealthStep, LifeStep, PlanStep } from './pa
 import Home from './pages/Home'
 import CheckIn from './pages/CheckIn'
 import { Goals, Insights, Journal } from './pages/MySpace'
-import { Care, Community, Profile, Resources, Settings, Share, Timeline } from './pages/More'
+import { Community, Profile, Resources, Settings, Share, Timeline } from './pages/More'
+import Care from './pages/Care'
 import { Seva } from './pages/Seva'
 import { useStore } from './store'
 

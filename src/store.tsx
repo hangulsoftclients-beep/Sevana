@@ -22,13 +22,16 @@ export type Profile = {
   noticed: string[]
   noticedOften: Record<string, 'often' | 'sometimes'>
   careTeamRoles: string[]
-  medicines: { name: string; dose: string; often: string; form: string }[]
+  medicines: Medicine[]
   substanceUse: 'none' | 'prefer-not' | ''
   living: string
   insuranceType: string
   insurancePlan: string
   coveredUnder: string
 }
+
+/** A medicine. Optional fields come from the Care › Medicine tab. */
+export type Medicine = { name: string; dose: string; often: string; form: string; prescribedBy?: string; started?: string; stopped?: string; feels?: string }
 
 export type CheckIn = {
   date: string // yyyy-mm-dd
@@ -53,8 +56,9 @@ export type CheckIn = {
 export type Goal = { id: string; title: string; detail: string; status: 'active' | 'inactive'; createdAt: string }
 export type JournalEntry = { id: string; date: string; text: string; goals: Record<string, 'not-yet' | 'some' | 'done'> }
 export type TimelineEvent = { id: string; kind: 'health' | 'life'; type: string; title: string; start: string; end?: string; ongoing?: boolean; details?: string }
-export type CarePerson = { id: string; name: string; role: string; startDate: string; past?: boolean }
-export type Appointment = { id: string; title: string; provider: string; when: string; location: string; notes: string }
+export type CarePerson = { id: string; name: string; role: string; startDate: string; past?: boolean; endDate?: string }
+/** `when` is a local date-time (yyyy-mm-ddThh:mm); older entries may hold display text. */
+export type Appointment = { id: string; title: string; provider: string; when: string; location: string; notes: string; repeat?: string; cancelled?: boolean; outcome?: string }
 
 /** One chat message. `chat` groups messages into conversations, `at` is an ISO time. */
 export type SevaMsg = { from: 'me' | 'seva'; text: string; at?: string; chat?: string }

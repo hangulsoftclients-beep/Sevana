@@ -12,102 +12,7 @@ import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { EventModal } from './Onboarding'
 import { emailEnabled, updatePassword } from '../lib/auth'
-import { initials, isUnlocked, recentCheckins, uid, useStore, type Appointment, type CarePerson } from '../store'
-
-/* ---------- Care ---------- */
-
-export function Care() {
-  const { state, update } = useStore()
-  const [tab, setTab] = useState<'team' | 'appointments' | 'medicine'>('team')
-  const [when, setWhen] = useState<'current' | 'past'>('current')
-  const [person, setPerson] = useState<CarePerson | null>(null)
-  const [appt, setAppt] = useState<Partial<Appointment> | null>(null)
-  const [medOpen, setMedOpen] = useState(false)
-  const [med, setMed] = useState({ name: '', dose: '', often: '', form: '' })
-  const people = state.careTeam.filter(p => (when === 'past') === !!p.past)
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  return (
-    <>
-      <PageHead title="Care" sub="Care team, appointments and medicine in one place." />
-      <Seg value={tab} onChange={setTab} options={[{ value: 'team', label: 'Care team' }, { value: 'appointments', label: 'Appointments' }, { value: 'medicine', label: 'Medicine' }]} />
-      <div className="card stack" style={{ gap: 14, padding: 18 }}>
-        {tab === 'team' && <>
-          <div className="between"><div className="h-md">{when === 'current' ? 'Current care team' : 'Past care team'}</div>
-            <Seg style={{ width: 170 }} value={when} onChange={setWhen} options={[{ value: 'current', label: 'Current' }, { value: 'past', label: 'Past' }]} /></div>
-          {people.length === 0 && <div className="small muted">No one here yet.</div>}
-          {people.map(p => (
-            <div key={p.id} className="between" style={{ padding: '4px 10px' }}>
-              <div><div className="small" style={{ fontWeight: 600 }}>{p.name}</div><div className="small muted">{p.role}</div><div className="small muted">Start date: {fmt(p.startDate)}</div></div>
-              {!p.past && <div className="row">
-                <button className="btn btn-primary btn-sm" onClick={() => setAppt({ provider: p.name })}><Plus size={13} />Add appointment</button>
-                <button className="btn btn-primary btn-sm" onClick={() => setPerson(p)}><Pencil size={13} />Edit</button>
-                <button className="btn btn-outline btn-sm" onClick={() => update(s => ({ ...s, careTeam: s.careTeam.map(x => x.id === p.id ? { ...x, past: true } : x) }))}><Trash2 size={13} />End</button>
-              </div>}
-            </div>
-          ))}
-          {when === 'current' && <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setPerson({ id: '', name: '', role: 'Psychiatrist', startDate: new Date().toISOString() })}><Plus size={14} />Add someone</button>}
-        </>}
-        {tab === 'appointments' && <>
-          <div className="between"><div className="h-md">Appointments</div><button className="btn btn-primary btn-sm" onClick={() => setAppt({})}><Plus size={13} />Add appointment</button></div>
-          {state.appointments.length === 0 && <div className="small muted">No appointments yet.</div>}
-          {state.appointments.map(a => (
-            <div key={a.id} className="card-muted between">
-              <div><div className="small" style={{ fontWeight: 600 }}>{a.title}</div><div className="tiny muted">{a.when} · {a.provider}{a.location && ` · ${a.location}`}</div></div>
-              <Trash2 size={14} style={{ cursor: 'pointer' }} onClick={() => update(s => ({ ...s, appointments: s.appointments.filter(x => x.id !== a.id) }))} />
-            </div>
-          ))}
-        </>}
-        {tab === 'medicine' && <>
-          <div className="between"><div className="h-md">Current medicine</div><button className="btn btn-primary btn-sm" onClick={() => setMedOpen(true)}><Plus size={13} />Add medicine</button></div>
-          {state.profile.medicines.length === 0 && <div className="small muted">No medicine added yet.</div>}
-          {state.profile.medicines.map((m, i) => (
-            <div key={i} className="card-muted between">
-              <div className="row"><span className="icon-tile" style={{ width: 30, height: 30 }}><Pill size={14} /></span><div><div className="small" style={{ fontWeight: 600 }}>{m.name} {m.dose}</div><div className="tiny muted">{[m.often, m.form].filter(Boolean).join(' · ')}</div></div></div>
-              <Trash2 size={14} style={{ cursor: 'pointer' }} onClick={() => update(s => ({ ...s, profile: { ...s.profile, medicines: s.profile.medicines.filter((_, j) => j !== i) } }))} />
-            </div>
-          ))}
-        </>}
-      </div>
-      {person && (
-        <Modal title={person.id ? 'Edit care team member' : 'Add someone'} onClose={() => setPerson(null)}>
-          <div className="field"><label className="label">Name</label><input className="input" placeholder="e.g; Dr John" value={person.name} onChange={e => setPerson({ ...person, name: e.target.value })} /></div>
-          <div className="field"><label className="label">Role</label><select className="select" value={person.role} onChange={e => setPerson({ ...person, role: e.target.value })}>{['Psychiatrist', 'Primary care doctor', 'Therapist', 'Care coordinator', 'Peer support specialist', 'Other'].map(r => <option key={r}>{r}</option>)}</select></div>
-          <div className="field"><label className="label">Start date</label><input className="input" type="date" value={person.startDate.slice(0, 10)} onChange={e => setPerson({ ...person, startDate: new Date(e.target.value).toISOString() })} /></div>
-          <button className="btn btn-primary" disabled={!person.name.trim()} onClick={() => {
-            update(s => ({ ...s, careTeam: person.id ? s.careTeam.map(x => x.id === person.id ? person : x) : [...s.careTeam, { ...person, id: uid() }] })); setPerson(null)
-          }}>Save</button>
-        </Modal>
-      )}
-      {appt && (
-        <Modal title="Add appointment" onClose={() => setAppt(null)} width={520}>
-          {([['title', 'Appointment title', 'e.g; Follow-up session'], ['provider', 'Doctor or provider', 'e.g; Dr. Lee'], ['when', 'Date and time', ''], ['location', 'Location or meeting link', 'e.g; Clinic or video link']] as const).map(([k, l, ph]) => (
-            <div key={k} className="field"><label className="label">{l}</label>
-              <input className="input" type={k === 'when' ? 'datetime-local' : 'text'} placeholder={ph} value={(appt[k] as string) ?? ''} onChange={e => setAppt({ ...appt, [k]: e.target.value })} /></div>
-          ))}
-          <div className="field"><label className="label">Notes <span className="opt">(optional)</span></label><textarea className="textarea" value={appt.notes ?? ''} onChange={e => setAppt({ ...appt, notes: e.target.value })} /></div>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn btn-outline btn-sm" onClick={() => setAppt(null)}>Cancel</button>
-            <button className="btn btn-primary btn-sm" disabled={!appt.title} onClick={() => {
-              const when = appt.when ? new Date(appt.when).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Date to be set'
-              update(s => ({ ...s, appointments: [...s.appointments, { id: uid(), title: appt.title!, provider: appt.provider ?? '', when, location: appt.location ?? '', notes: appt.notes ?? '' }] })); setAppt(null)
-            }}>Save appointment</button>
-          </div>
-        </Modal>
-      )}
-      {medOpen && (
-        <Modal title="Add medicine" onClose={() => setMedOpen(false)}>
-          <div className="field"><label className="label">Medicine name</label><input className="input" value={med.name} onChange={e => setMed({ ...med, name: e.target.value })} /></div>
-          <div className="grid-3">
-            <div className="field"><label className="label">Dose</label><input className="input" placeholder="e.g; 5mg" value={med.dose} onChange={e => setMed({ ...med, dose: e.target.value })} /></div>
-            <div className="field"><label className="label">How often</label><input className="input" placeholder="Daily" value={med.often} onChange={e => setMed({ ...med, often: e.target.value })} /></div>
-            <div className="field"><label className="label">Form</label><input className="input" placeholder="Tablet" value={med.form} onChange={e => setMed({ ...med, form: e.target.value })} /></div>
-          </div>
-          <button className="btn btn-primary" disabled={!med.name.trim()} onClick={() => { update(s => ({ ...s, profile: { ...s.profile, medicines: [...s.profile.medicines, med] } })); setMed({ name: '', dose: '', often: '', form: '' }); setMedOpen(false) }}>Add</button>
-        </Modal>
-      )}
-    </>
-  )
-}
+import { initials, isUnlocked, recentCheckins, useStore } from '../store'
 
 /* ---------- Timeline ---------- */
 
@@ -287,7 +192,7 @@ export function Resources() {
   const { state } = useStore()
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
-  const [calc, setCalc] = useState(false)
+  const [calc, setCalc] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('calc') === '1')
   const [c, setC] = useState({ hl: '24', perDay: '1' })
   const locked = !isUnlocked(state.plan, 'resources')
   const list = resources.filter(r => (!q || r.title.toLowerCase().includes(q.toLowerCase())) && (!type || r.tag === type))

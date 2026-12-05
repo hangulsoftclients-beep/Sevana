@@ -162,7 +162,7 @@ export default function CheckIn() {
   const custom = state.prefs.customItems
   const setCustomItems = (items: CustomItem[]) => update(s => ({ ...s, prefs: { ...s.prefs, customItems: items } }))
   const canCustom = isUnlocked(state.plan, 'goals')
-  const medNames = state.profile.medicines.map(m => m.name).filter(Boolean)
+  const medNames = state.profile.medicines.filter(m => !m.stopped).map(m => m.name).filter(Boolean)
   const meds = entry.meds?.length ? entry.meds : ['']
   const marked = new Set(Object.keys(state.checkins))
   const exists = !!state.checkins[date]
