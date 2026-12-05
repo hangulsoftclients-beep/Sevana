@@ -26,7 +26,7 @@ const wrap = async (p: Promise<{ error: { message: string } | null }>): Promise<
 
 /** Creates the account; Supabase emails a 6-digit code. */
 export const signUp = (email: string, password: string, name: string) =>
-  supabase ? wrap(supabase.auth.signUp({ email, password, options: { data: { name, role: 'survivor' } } })) : Promise.resolve<Result>({})
+  supabase ? wrap(supabase.auth.signUp({ email, password, options: { data: { name, role: 'survivor' }, emailRedirectTo: window.location.origin + window.location.pathname } })) : Promise.resolve<Result>({})
 
 export const verifySignupCode = (email: string, token: string) =>
   supabase ? wrap(supabase.auth.verifyOtp({ email, token, type: 'signup' })) : Promise.resolve<Result>({})
