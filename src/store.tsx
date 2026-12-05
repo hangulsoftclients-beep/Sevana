@@ -105,7 +105,7 @@ const StoreCtx = createContext<Ctx | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load)
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)) }, [state])
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage unavailable */ } }, [state])
   return (
     <StoreCtx.Provider value={{ state, update: setState, reset: () => setState(initialState) }}>
       {children}

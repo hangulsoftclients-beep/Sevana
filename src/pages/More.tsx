@@ -401,6 +401,7 @@ export function Settings() {
   const [pw, setPw] = useState({ cur: '', next: '', confirm: '' })
   const [twoStep, setTwoStep] = useState(false)
   const [notif, setNotif] = useState({ checkin: true, appt: true, circle: true, product: false })
+  const [confirmDelete, setConfirmDelete] = useState(false)
   return (
     <>
       <PageHead big title="Settings" sub="Take your time. Change anything, anytime." />
@@ -443,8 +444,16 @@ export function Settings() {
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sevana-data.json'; a.click()
           }}><Download size={13} />Download</button></div>
           <div className="between card-muted"><div><div className="small">Delete my account and data</div><div className="tiny muted">In this preview, this clears everything saved in your browser.</div></div>
-            <button className="btn btn-sm" style={{ background: 'var(--danger)', color: '#fff' }} onClick={() => { if (confirm('Delete all preview data?')) { reset(); nav('/signup') } }}><Trash2 size={13} />Delete</button></div>
+            <button className="btn btn-sm" style={{ background: 'var(--danger)', color: '#fff' }} onClick={() => setConfirmDelete(true)}><Trash2 size={13} />Delete</button></div>
         </div>
+      )}
+      {confirmDelete && (
+        <Modal title="Delete everything?" sub="This clears your account and all entries saved in this browser." onClose={() => setConfirmDelete(false)} width={420}>
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn btn-outline btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
+            <button className="btn btn-sm" style={{ background: 'var(--danger)', color: '#fff' }} onClick={() => { reset(); nav('/signup') }}>Delete</button>
+          </div>
+        </Modal>
       )}
       {tab === 'plans' && <>
         <div className="card stack" style={{ gap: 14 }}>
