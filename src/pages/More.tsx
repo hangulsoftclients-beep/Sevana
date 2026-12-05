@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import timelineArt from '../assets/illustrations/timeline.png'
 import { PageHead } from '../components/Layout'
+import Calculator from './Calculator'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, useToast } from '../components/ui'
 import { CircleEditor, EventModal, LifeEditor } from './Onboarding'
@@ -173,13 +174,12 @@ export function Resources() {
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
   const [calc, setCalc] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('calc') === '1')
-  const [c, setC] = useState({ hl: '24', perDay: '1' })
   const locked = !isUnlocked(state.plan, 'resources')
   const list = resources.filter(r => (!q || r.title.toLowerCase().includes(q.toLowerCase())) && (!type || r.tag === type))
-  const hl = Number(c.hl) || 0
   return (
     <>
       <PageHead title="Resources" sub="Guides, tools, and support picked for where you are right now." />
+      {calc && !locked ? <Calculator onBack={() => setCalc(false)} /> : <>
       <div style={{ background: 'var(--danger-50)', border: '1px solid #f5c2c2', color: '#8c1d1d', borderRadius: 12, padding: '12px 14px', fontSize: 13 }}>In danger or need help now? Call or text 988 (US), or call 911.</div>
       {locked ? (
         <div className="card between"><div><div className="h-sm">More resources come with Pathway</div><div className="tiny muted">Crisis help above is always free.</div></div><a className="btn btn-primary btn-sm" href="#/app/settings?tab=plans">See plans</a></div>
@@ -204,15 +204,7 @@ export function Resources() {
           </div>
         ))}
       </>}
-      {calc && (
-        <Modal title="Medicine build-up" sub="Most medicines reach steady state after about 4 to 5 half-lives." onClose={() => setCalc(false)}>
-          <div className="grid-2">
-            <div className="field"><label className="label">Half-life (hours)</label><input className="input" inputMode="decimal" value={c.hl} onChange={e => setC({ ...c, hl: e.target.value })} /></div>
-            <div className="field"><label className="label">Times per day</label><input className="input" inputMode="numeric" value={c.perDay} onChange={e => setC({ ...c, perDay: e.target.value })} /></div>
-          </div>
-          <div className="card-muted small">Steady state in about <b>{((hl * 4.5) / 24).toFixed(1)} days</b> ({Math.round(hl * 4.5)} hours). This is not a personalized dosing guide. Ask your prescriber.</div>
-        </Modal>
-      )}
+      </>}
     </>
   )
 }
