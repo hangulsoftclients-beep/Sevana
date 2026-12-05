@@ -24,18 +24,19 @@ export function Seva() {
   const [msg, setMsg] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
+  const [partial, setPartial] = useState('')
   const send = async (text: string) => {
     if (!text.trim() || busy) return
     const history = [...state.sevaChat, { from: 'me' as const, text }]
     update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }] }))
     setMsg(''); setBusy(true)
-    const reply = await askSeva(history, '/app/seva', state)
+    const reply = await askSeva(history, '/app/seva', state, setPartial)
     update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'seva', text: reply }] }))
-    setBusy(false)
+    setBusy(false); setPartial('')
   }
   useEffect(() => { if (params.get('prompt') === 'week' && state.sevaChat.length === 0) send('Can we reflect on my week?') // eslint-disable-line
   }, [])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, busy])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, busy, partial])
   return (
     <>
       <PageHead title="Ask Seva" sub="A supportive space to ask questions, reflect on your experiences, and find helpful guidance." />
@@ -53,7 +54,7 @@ export function Seva() {
           ) : state.sevaChat.map((m, i) => (
             <div key={i} style={{ alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: '70%', background: m.from === 'me' ? 'var(--sage)' : '#f4f5f5', color: m.from === 'me' ? '#fff' : 'var(--ink)', padding: '10px 14px', borderRadius: 16, fontSize: 13 }}>{m.text}</div>
           ))}
-          {busy && <div className="seva-msg seva typing"><span /><span /><span /></div>}
+          {busy && (partial ? <div style={{ alignSelf: 'flex-start', maxWidth: '70%', background: '#f4f5f5', color: 'var(--ink)', padding: '10px 14px', borderRadius: 16, fontSize: 13 }}>{partial}</div> : <div className="seva-msg seva typing"><span /><span /><span /></div>)}
           <div ref={end} />
         </div>
         <form className="row" style={{ gap: 10 }} onSubmit={e => { e.preventDefault(); send(msg) }}>

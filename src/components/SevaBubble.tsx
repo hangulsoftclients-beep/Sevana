@@ -15,6 +15,7 @@ export function SevaBubble() {
   const [teaser, setTeaser] = useState(false)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [partial, setPartial] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const { title, tips } = pageTips(pathname, state)
 
@@ -30,7 +31,7 @@ export function SevaBubble() {
     return () => { clearTimeout(show); clearTimeout(hide) }
   }, [pathname, lead])
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, open, busy])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, open, busy, partial])
 
   if (!state.signedIn || HIDDEN.some(h => pathname === h || pathname.startsWith(h + '/'))) return null
 
@@ -39,9 +40,9 @@ export function SevaBubble() {
     const history = [...state.sevaChat, { from: 'me' as const, text }]
     update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }] }))
     setMsg(''); setBusy(true)
-    const reply = await askSeva(history, pathname, state)
+    const reply = await askSeva(history, pathname, state, setPartial)
     update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'seva', text: reply }] }))
-    setBusy(false)
+    setBusy(false); setPartial('')
   }
   const recent = state.sevaChat.slice(-12)
 
@@ -67,7 +68,7 @@ export function SevaBubble() {
               ))}
             </div>
             {recent.map((m, i) => <div key={i} className={'seva-msg ' + m.from}>{m.text}</div>)}
-            {busy && <div className="seva-msg seva typing"><span /><span /><span /></div>}
+            {busy && (partial ? <div className="seva-msg seva">{partial}</div> : <div className="seva-msg seva typing"><span /><span /><span /></div>)}
             <div ref={end} />
           </div>
           <form className="seva-panel-foot" onSubmit={e => { e.preventDefault(); send(msg) }}>

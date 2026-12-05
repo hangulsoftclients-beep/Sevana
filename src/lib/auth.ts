@@ -15,6 +15,8 @@ const url = preview ? undefined : (import.meta.env.VITE_SUPABASE_URL as string |
 const key = preview ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY
 
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+export const supabaseUrl = url
+export const supabaseKey = key
 export const emailEnabled = !!supabase
 
 export type Result = { error?: string }

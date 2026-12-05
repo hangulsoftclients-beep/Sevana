@@ -1,5 +1,5 @@
 import { isUnlocked, recentCheckins, toISO, type State } from '../store'
-import { supabase } from './auth'
+import { supabase, supabaseKey, supabaseUrl } from './auth'
 
 export type ChatMsg = { from: 'me' | 'seva'; text: string }
 export type Tip = { text: string; to?: string; ask?: string }
@@ -157,17 +157,33 @@ function basePageTips(path: string, state: State): { title: string; tips: Tip[] 
 
 /**
  * Ask Seva. Uses the `seva-chat` Supabase Edge Function (real AI) when it is deployed,
- * and falls back to scripted replies otherwise.
+ * and falls back to scripted replies otherwise. The reply streams in: `onText` gets the
+ * text so far each time more arrives, so the chat can show it while Seva is still writing.
  */
-export async function askSeva(history: ChatMsg[], page: string, state: State): Promise<string> {
+export async function askSeva(history: ChatMsg[], page: string, state: State, onText?: (soFar: string) => void): Promise<string> {
   const last = history[history.length - 1]?.text ?? ''
   if (CRISIS.test(last)) return CRISIS_REPLY
-  if (supabase) {
+  if (supabase && supabaseUrl && supabaseKey) {
     try {
-      const { data, error } = await supabase.functions.invoke('seva-chat', {
-        body: { messages: history.slice(-20), page },
-      })
-      if (!error && data && typeof data.reply === 'string' && data.reply.trim()) return data.reply.trim()
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        const res = await fetch(`${supabaseUrl}/functions/v1/seva-chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: supabaseKey, Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ messages: history.slice(-12), page, stream: true }),
+        })
+        if (res.ok && res.body) {
+          const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+          let text = ''
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            text += value
+            onText?.(text)
+          }
+          if (text.trim()) return text.trim()
+        }
+      }
     } catch { /* fall through */ }
   }
   return scriptedReply(last, state)
