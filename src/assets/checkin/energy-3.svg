@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<path id="Gauge / Track" d="M39 22C39 31.3888 31.3888 39 22 39C12.6112 39 5 31.3888 5 22C5 12.6112 12.6112 5 22 5C31.3888 5 39 12.6112 39 22Z" stroke-width="3.5" stroke="#E5EBE5"/>
+<path id="Gauge / Level" d="M22 5C26.5087 5 30.8327 6.79107 34.0208 9.97918C37.2089 13.1673 39 17.4913 39 22C39 26.5087 37.2089 30.8327 34.0208 34.0208C30.8327 37.2089 26.5087 39 22 39" stroke-width="3.5" stroke-linecap="round" stroke="#F08A24"/>
+<g id="Group">
+<path id="Energy / Lightning" d="M23 12L14 24H21L20 32L29 20H22L23 12Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#F08A24"/>
+</g>
+</g>
+</svg>

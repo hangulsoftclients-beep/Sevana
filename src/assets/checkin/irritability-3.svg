@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<path id="Vector" d="M39 22C39 31.3888 31.3888 39 22 39C12.6112 39 5 31.3888 5 22C5 12.6112 12.6112 5 22 5C31.3888 5 39 12.6112 39 22Z" stroke-width="4" stroke="#D9534F" stroke-opacity="0.2"/>
+<path id="Gauge / Level" d="M22.5 5C27.0087 5 31.3327 6.79107 34.5208 9.97918C37.7089 13.1673 39.5 17.4913 39.5 22C39.5 26.5087 37.7089 30.8327 34.5208 34.0208C31.3327 37.2089 27.0087 39 22.5 39" stroke-width="3.5" stroke-linecap="round" stroke="#D9534F"/>
+<g id="Group">
+<path id="Vector_2" d="M22 13C23 17 27 18 27 23C27 24.3261 26.4732 25.5979 25.5355 26.5355C24.5979 27.4732 23.3261 28 22 28C20.6739 28 19.4021 27.4732 18.4645 26.5355C17.5268 25.5979 17 24.3261 17 23C17 20 19 19 20 17C21 18 21 19 22 19C21 17 21 15 22 13Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#D9534F"/>
+</g>
+</g>
+</svg>

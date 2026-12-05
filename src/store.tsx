@@ -43,6 +43,7 @@ export type CheckIn = {
   meaningful?: number
   medication?: 'taken' | 'partial' | 'none'
   medNote?: string
+  meds?: string[]
   notable: string[]
   notableNote?: string
   quickNote?: string
