@@ -126,7 +126,7 @@ export function AppLayout() {
 export function PageHead({ title, sub, right, big }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; big?: boolean }) {
   const { state } = useStore()
   return (
-    <header className="page-head">
+    <header className={'page-head' + (big ? ' big' : '')}>
       <div className="stack" style={{ gap: 6 }}>
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
