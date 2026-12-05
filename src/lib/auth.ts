@@ -25,8 +25,16 @@ const wrap = async (p: Promise<{ error: { message: string } | null }>): Promise<
 }
 
 /** Creates the account; Supabase emails a 6-digit code. */
-export const signUp = (email: string, password: string, name: string) =>
-  supabase ? wrap(supabase.auth.signUp({ email, password, options: { data: { name, role: 'survivor' }, emailRedirectTo: window.location.origin + window.location.pathname } })) : Promise.resolve<Result>({})
+export async function signUp(email: string, password: string, name: string): Promise<Result> {
+  if (!supabase) return {}
+  try {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name, role: 'survivor' }, emailRedirectTo: window.location.origin + window.location.pathname } })
+    if (error) return { error: /rate limit/i.test(error.message) ? 'Too many emails were sent in a short time. Please wait a while and try again.' : error.message }
+    // Supabase hides whether an email is taken: it returns a user with no identities and sends no email.
+    if (data.user && data.user.identities?.length === 0) return { error: 'This email already has an account. Please log in instead, or use Forgot password.' }
+    return {}
+  } catch (e) { return { error: e instanceof Error && /fetch|network/i.test(e.message) ? 'Couldn’t reach the server. Check your internet connection and try again.' : 'Something went wrong. Please try again.' } }
+}
 
 export const verifySignupCode = (email: string, token: string) =>
   supabase ? wrap(supabase.auth.verifyOtp({ email, token, type: 'signup' })) : Promise.resolve<Result>({})
