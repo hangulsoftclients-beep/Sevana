@@ -2,12 +2,17 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /*
  * Email codes are sent by Supabase Auth.
- * Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see .env.example).
- * Without them the app runs in preview mode: no email is sent and any
+ * In preview mode (VITE_PREVIEW_MODE=true) no email is sent and any
  * 6-digit code is accepted.
  */
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// The project URL and publishable key are public by design (row level security protects the data),
+// so they are kept here as defaults. Environment variables override them, e.g. for a staging project.
+// Set VITE_PREVIEW_MODE=true to build without a backend.
+const DEFAULT_URL = 'https://akkoedolitnajpkpaiad.supabase.co'
+const DEFAULT_KEY = 'sb_publishable_yWI1ilTKjp4po6nl5XbBow_iOtX_Qbu'
+const preview = import.meta.env.VITE_PREVIEW_MODE === 'true'
+const url = preview ? undefined : (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL
+const key = preview ? undefined : (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY
 
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
 export const emailEnabled = !!supabase
