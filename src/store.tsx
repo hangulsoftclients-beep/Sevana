@@ -63,6 +63,9 @@ export type Appointment = { id: string; title: string; provider: string; when: s
 /** One chat message. `chat` groups messages into conversations, `at` is an ISO time. */
 export type SevaMsg = { from: 'me' | 'seva'; text: string; at?: string; chat?: string }
 
+/** Someone in the care circle. Contributors get a login (invited by email); members are listed only. */
+export type CircleMember = { id: string; kind: 'contrib' | 'member'; name: string; rel: string; email?: string }
+
 export type CustomItem = { name: string; type: 'yesno' | 'options'; options: string[] }
 export type Prefs = {
   customItems: CustomItem[]
@@ -88,6 +91,7 @@ export type State = {
   /** The conversation open in Talk with Seva ('' until the first message of a new chat). */
   sevaChatId: string
   prefs: Prefs
+  circle: CircleMember[]
 }
 
 const emptyProfile: Profile = {
@@ -112,6 +116,7 @@ export const initialState: State = {
   sevaChat: [],
   sevaChatId: '',
   prefs: defaultPrefs,
+  circle: [],
 }
 
 const KEY = 'sevana.survivor.v1'

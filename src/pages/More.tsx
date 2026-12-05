@@ -10,7 +10,7 @@ import shareArt from '../assets/illustrations/share.png'
 import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
-import { EventModal } from './Onboarding'
+import { CircleEditor, EventModal, LifeEditor } from './Onboarding'
 import { emailEnabled, updatePassword } from '../lib/auth'
 import { initials, isUnlocked, recentCheckins, useStore, type TimelineEvent } from '../store'
 
@@ -90,7 +90,12 @@ export function Timeline() {
 export function Profile() {
   const { state } = useStore()
   const nav = useNavigate()
-  const [tab, setTab] = useState<'basics' | 'circle' | 'life' | 'health'>('basics')
+  const [params, setParams] = useSearchParams()
+  const tab = (['circle', 'life', 'health'] as const).find(t => t === params.get('tab')) ?? 'basics'
+  const setTab = (t: string) => setParams(t === 'basics' ? {} : { tab: t }, { replace: true })
+  const [addHealth, setAddHealth] = useState(false)
+  const [editHealth, setEditHealth] = useState<TimelineEvent | null>(null)
+  const health = state.timeline.filter(e => e.kind === 'health')
   const p = state.profile
   const name = state.account?.name || 'Alex William'
   const np = <span style={{ color: 'var(--ink-2)' }}>Not provided</span>
@@ -104,12 +109,12 @@ export function Profile() {
     <>
       <PageHead title="Profile" sub="What you share here is only yours. Sēvana never shares it with anyone. It is stored anonymously, so it cannot be traced back to you." />
       <Seg value={tab} onChange={setTab} options={[{ value: 'basics', label: 'Basics' }, { value: 'circle', label: 'Care circle' }, { value: 'life', label: 'Life' }, { value: 'health', label: 'Health' }]} />
-      <div className="card" style={{ padding: 18 }}>
+      {tab === 'basics' && <div className="card" style={{ padding: 18 }}>
         <div className="between" style={{ alignItems: 'flex-start' }}>
           <div><div className="h-md">Profile preview</div><div className="tiny muted">Read-only summary. Empty fields are marked “Not provided”.</div></div>
-          <button className="btn btn-primary btn-sm" style={{ minWidth: 140 }} onClick={() => nav(tab === 'basics' ? '/onboarding/basics' : tab === 'circle' ? '/onboarding/care-circle' : tab === 'life' ? '/onboarding/life' : '/onboarding/health')}><Pencil size={13} />Edit</button>
+          <button className="btn btn-primary btn-sm" style={{ minWidth: 140 }} onClick={() => nav('/onboarding/basics')}><Pencil size={13} />Edit</button>
         </div>
-        {tab === 'basics' && <>
+        <>
           <div className="row" style={{ gap: 10, margin: '14px 0' }}>
             <span className="avatar" style={{ width: 40, height: 40, background: 'var(--sage-100)' }}>{initials(name)}</span>
             <div><div style={{ fontWeight: 600, fontSize: 16 }}>{name}</div><div className="tiny muted">Age {p.age || '–'}</div></div>
@@ -127,17 +132,29 @@ export function Profile() {
           <Row icon={<Droplet size={13} />} title="Substance history">{p.substanceUse === 'none' ? 'None' : p.substanceUse === 'prefer-not' ? 'Prefer not to say' : np}</Row>
           <Row icon={<House size={13} />} title="Living situation">{p.living || np}</Row>
           <Row icon={<ShieldPlus size={13} />} title="Insurance">{p.insuranceType ? `${p.insuranceType}${p.insurancePlan ? ` · ${p.insurancePlan}` : ''}` : np}</Row>
-        </>}
-        {tab === 'circle' && <div className="small muted" style={{ padding: '20px 4px' }}>{isUnlocked(state.plan, 'circle') ? 'Invite contributors and circle members from Edit.' : 'Your care circle is available with the Bridge plan.'}</div>}
-        {tab === 'life' && <div className="stack" style={{ gap: 10, paddingTop: 14 }}>
-          {Object.entries(state.lifeChapters).filter(([, v]) => v).length === 0 ? <div className="small muted">Not provided</div>
-            : Object.entries(state.lifeChapters).filter(([, v]) => v).map(([k, v]) => <div key={k} className="card-muted"><div className="tiny muted">{k}</div><div className="small">{v}</div></div>)}
-        </div>}
-        {tab === 'health' && <div className="stack" style={{ gap: 10, paddingTop: 14 }}>
-          {state.timeline.filter(e => e.kind === 'health').length === 0 ? <div className="small muted">Not provided</div>
-            : state.timeline.filter(e => e.kind === 'health').map(e => <div key={e.id} className="card-muted"><div className="small" style={{ fontWeight: 600 }}>{e.type}</div><div className="tiny muted">{e.title} · {e.start}</div></div>)}
-        </div>}
-      </div>
+        </>
+      </div>}
+      {tab === 'circle' && (isUnlocked(state.plan, 'circle') ? <CircleEditor />
+        : <div className="card stack" style={{ alignItems: 'center', gap: 10, padding: 32, textAlign: 'center' }}>
+          <span className="badge badge-gold"><Lock size={10} />Available with Bridge</span>
+          <div className="h-md">Your care circle</div>
+          <p className="small muted" style={{ maxWidth: 420, margin: 0 }}>Invite up to 3 contributors and list up to 15 care circle members.</p>
+          <button className="btn btn-primary btn-sm" onClick={() => nav('/app/settings?tab=plans')}>See plans</button>
+        </div>)}
+      {tab === 'life' && <LifeEditor />}
+      {tab === 'health' && (
+        <div className="card stack" style={{ padding: 18, gap: 4 }}>
+          <div className="between"><div className="h-md">Health timeline</div><button className="btn btn-primary btn-sm" onClick={() => setAddHealth(true)}><Plus size={13} />Add a health event</button></div>
+          {health.length === 0 ? <div className="small muted" style={{ padding: '16px 0' }}>Not provided</div> : (
+            <ol className="tl-list">{health.map(e => (
+              <li key={e.id} className="health"><div><span className="tl-when">{e.start}{e.ongoing ? ' – ongoing' : e.end ? ` – ${e.end}` : ''} · {e.type}</span><b>{e.title}</b>{e.details && <p>{e.details}</p>}</div>
+                <button className="icon-btn" onClick={() => setEditHealth(e)} aria-label={`Edit ${e.title}`}><Pencil size={15} /></button></li>
+            ))}</ol>
+          )}
+        </div>
+      )}
+      {addHealth && <EventModal kind="health" onClose={() => setAddHealth(false)} />}
+      {editHealth && <EventModal kind="health" event={editHealth} onClose={() => setEditHealth(null)} />}
     </>
   )
 }

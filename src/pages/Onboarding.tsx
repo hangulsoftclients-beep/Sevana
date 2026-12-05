@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, ChevronUp, ChevronDown, Plus, Crown, User, Stethoscope,
+  ArrowLeft, ArrowRight, Check, ChevronRight, ChevronUp, ChevronDown, Plus, Crown, User, Users, Stethoscope,
   Pill, Droplet, House, ShieldPlus, Smile, CircleCheck, Pencil, Trash2, Activity, Baby, School, Briefcase, Sun, Sparkles, X,
 } from 'lucide-react'
 import signupArt from '../assets/illustrations/signup.png'
@@ -315,16 +315,94 @@ export function BasicsStep() {
 
 /* ---------- Step 2: Care circle ---------- */
 
-function CircleDiagram({ name, people }: { name: string; people: string[] }) {
-  const slots = [[50, 6], [88, 30], [92, 62], [8, 62], [12, 30]]
+/** Rings map from the Figma "Care circle" card: you in the middle, contributors solid, members dashed. */
+export function CircleMap({ name, contribs, members }: { name: string; contribs: string[]; members: string[] }) {
+  const place = (list: string[], r: number, off: number) => list.map((n, i) => {
+    const a = off + (i * 2 * Math.PI) / Math.max(list.length, 1)
+    return { n, x: 120 + r * Math.sin(a), y: 120 - r * Math.cos(a) }
+  })
   return (
-    <div style={{ position: 'relative', width: 130, height: 120 }}>
-      <div style={{ position: 'absolute', inset: 4, borderRadius: 999, border: '1px dashed var(--sage-200)' }} />
-      <div style={{ position: 'absolute', inset: 22, borderRadius: 999, border: '1px solid var(--sage-200)' }} />
-      <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 52, height: 52, borderRadius: 999, background: 'var(--sage-100)', border: '3px solid #fff', boxShadow: '0 0 0 6px var(--sage-50)', display: 'grid', placeItems: 'center', fontSize: 6, fontWeight: 600, textTransform: 'uppercase' }}>{name}</div>
-      {slots.map(([x, y], i) => (
-        <span key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, transform: 'translate(-50%,0)', width: 16, height: 16, borderRadius: 99, background: people[i] ? 'var(--sage-100)' : '#fff', border: '1px solid var(--sage-200)', fontSize: 6, display: 'grid', placeItems: 'center', fontWeight: 600 }}>{people[i]?.[0] ?? 'AB'}</span>
-      ))}
+    <svg viewBox="0 0 240 240" className="circle-map" role="img" aria-label={`${name} with ${contribs.length} contributors and ${members.length} members`}>
+      <circle cx="120" cy="120" r="112" fill="none" stroke="#8a6fd6" strokeDasharray="4 4" />
+      <circle cx="120" cy="120" r="74" fill="none" stroke="#4c6c61" />
+      <circle cx="120" cy="120" r="50" fill="#e3eee9" />
+      <circle cx="120" cy="120" r="42" fill="#cfe1d9" />
+      <circle cx="120" cy="120" r="35" fill="#e3f1ea" stroke="#fff" strokeWidth="3" />
+      <text x="120" y="124" textAnchor="middle" fontSize="10" fontWeight="600" fill="#00081f">{name.length > 12 ? name.slice(0, 11) + '…' : name}</text>
+      {place(members, 112, Math.PI / 8).map((p, i) => <g key={'m' + i}><circle cx={p.x} cy={p.y} r="11" fill="#fff" stroke="#8a6fd6" strokeDasharray="3 2" /><text x={p.x} y={p.y + 3.5} textAnchor="middle" fontSize="9" fill="#5d47a8">{p.n[0]?.toUpperCase()}</text></g>)}
+      {place(contribs, 74, 0).map((p, i) => <g key={'c' + i}><circle cx={p.x} cy={p.y} r="13" fill="#b9d4c9" stroke="#fff" strokeWidth="2" /><text x={p.x} y={p.y + 3.5} textAnchor="middle" fontSize="10" fontWeight="600" fill="#2d4039">{p.n[0]?.toUpperCase()}</text></g>)}
+    </svg>
+  )
+}
+
+/** Invite contributors and list circle members. Shared by onboarding and Profile › Care circle. */
+export function CircleEditor() {
+  const { state, update } = useStore()
+  const [adding, setAdding] = useState<null | 'contrib' | 'member'>(null)
+  const [form, setForm] = useState({ name: '', rel: '', email: '' })
+  const name = state.profile.firstName || state.account?.name.split(' ')[0] || 'You'
+  const contribs = state.circle.filter(c => c.kind === 'contrib'), members = state.circle.filter(c => c.kind === 'member')
+  const remove = (id: string) => update(s => ({ ...s, circle: s.circle.filter(c => c.id !== id) }))
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())
+  return (
+    <div className="cc-grid">
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="cc-info">
+          <div className="card"><span className="icon-tile"><Users size={15} /></span><div><b>Contributors <em>(up to 3)</em></b><p>Full access. They can journal, see everything you see, and help track alongside you.</p></div></div>
+          <div className="card"><span className="icon-tile purple"><Users size={15} /></span><div><b>Care circle members <em>(up to 15)</em></b><p>Listed as part of the care circle, so everyone knows who’s involved, without their own login.</p></div></div>
+        </div>
+        <div className="card stack" style={{ gap: 14, padding: 18 }}>
+          <div className="h-lg">Care circle</div>
+          <div className="grid-2">
+            {([['Contributors', contribs.length, 3], ['Care circle member', members.length, 15]] as const).map(([l, n, max]) => (
+              <div key={l}><div className="between small"><span>{l}</span><span className="tiny">{n} of {max}</span></div><div className="cc-bar"><span style={{ width: `${(n / max) * 100}%` }} /></div></div>
+            ))}
+          </div>
+          {(['contrib', 'member'] as const).map(kind => {
+            const list = kind === 'contrib' ? contribs : members, max = kind === 'contrib' ? 3 : 15
+            return (
+              <div key={kind} className="stack" style={{ gap: 8 }}>
+                <div className="small muted">{kind === 'contrib' ? 'Contributors' : 'Care circle members'} ({list.length}/{max})</div>
+                {list.map(c => (
+                  <div key={c.id} className={'cc-row ' + kind}>
+                    <div className="row"><span className="avatar" style={{ background: kind === 'contrib' ? 'var(--sage-100)' : '#ece7fa' }}>{c.name[0]?.toUpperCase()}</span>
+                      <div><div className="small" style={{ fontWeight: 500 }}>{c.name}</div><div className="tiny muted">{c.rel}{c.email ? ` · ${c.email}` : ''}</div></div></div>
+                    <div className="row">{kind === 'contrib' && <span className="badge badge-sage">Invited</span>}
+                      <button className="icon-btn" onClick={() => remove(c.id)} aria-label={`Remove ${c.name}`}><Trash2 size={14} /></button></div>
+                  </div>
+                ))}
+                {list.length < max && <div className={'cc-row ' + kind}>
+                  <span className="row" style={{ fontWeight: 500 }}><Users size={16} />{kind === 'contrib' ? 'Invite Contributors' : 'Invite care circle member'}</span>
+                  <button className={'btn btn-sm ' + (kind === 'contrib' ? 'btn-primary' : 'btn-outline')} style={{ minWidth: 100 }} onClick={() => { setForm({ name: '', rel: '', email: '' }); setAdding(kind) }}><Plus size={13} />Add</button>
+                </div>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="cc-help"><b>How to read the map</b><p>Solid circles are contributors. They have their own login and can help track.</p><p>Dashed circles are care circle members. They are listed so everyone knows who is involved.</p></div>
+        <div className="card stack" style={{ gap: 12, padding: 18 }}>
+          <div className="h-md">Care circle</div>
+          <CircleMap name={name} contribs={contribs.map(c => c.name)} members={members.map(c => c.name)} />
+          <div className="row tiny" style={{ justifyContent: 'center', gap: 16 }}><span className="row" style={{ gap: 6 }}><i className="cc-dot" />Collaborator</span><span className="row" style={{ gap: 6 }}><i className="cc-dot dashed" />Care circle member</span></div>
+          <div className="tiny" style={{ textAlign: 'center' }}>{name} is at the center with their support network around them.</div>
+        </div>
+      </div>
+      {adding && (
+        <Modal title={adding === 'contrib' ? 'Add Collaborator' : 'Add care circle member'} sub={adding === 'contrib' ? 'They’ll get an invite by email.' : 'Listed for your records. They don’t get a login.'} onClose={() => setAdding(null)} width={436}>
+          <div className="field"><label className="label">Name</label><input className="input" placeholder="e.g; Maya" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+          <div className="field"><label className="label">Relationship</label><input className="input" placeholder="e.g; Mom" value={form.rel} onChange={e => setForm({ ...form, rel: e.target.value })} /></div>
+          {adding === 'contrib' && <div className="field"><label className="label">Email</label><input className="input" type="email" placeholder="Enter their email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>}
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn btn-outline btn-sm" onClick={() => setAdding(null)}>Cancel</button>
+            <button className="btn btn-primary btn-sm" disabled={!form.name.trim() || (adding === 'contrib' && !emailOk)} onClick={() => {
+              update(s => ({ ...s, circle: [...s.circle, { id: uid(), kind: adding, name: form.name.trim(), rel: form.rel.trim() || 'Friend', email: adding === 'contrib' ? form.email.trim() : undefined }] }))
+              setAdding(null)
+            }}>{adding === 'contrib' ? 'Send invite' : 'Add'}</button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }
@@ -333,11 +411,16 @@ export function CareCircleStep() {
   const { state } = useStore()
   const nav = useNavigate()
   const unlocked = isUnlocked(state.plan, 'circle')
-  const [contribs, setContribs] = useState<{ name: string; rel: string }[]>([])
-  const [members, setMembers] = useState<{ name: string; rel: string }[]>([])
-  const [adding, setAdding] = useState<null | 'contrib' | 'member'>(null)
-  const [form, setForm] = useState({ name: '', rel: '', email: '' })
   const name = state.profile.firstName || 'Alex'
+  if (unlocked) return (
+    <div className="ob">
+      <div className="stack" style={{ gap: 12, maxWidth: 1360, margin: '0 auto' }}>
+        <StepHeader step={1} title="Your care circle" sub="Having people around you can help. Invite the people who support you." />
+        <CircleEditor />
+        <FooterBar onBack={() => nav('/onboarding/basics')} onSkip={() => nav('/onboarding/life')} onNext={() => nav('/onboarding/life')} />
+      </div>
+    </div>
+  )
   return (
     <div className="ob">
       <div className="ob-split">
@@ -347,82 +430,24 @@ export function CareCircleStep() {
           <p style={{ fontSize: 14 }}>You don’t have to do this alone. Add the people who help.</p>
         </div>
         <div className="stack" style={{ gap: 12 }}>
-          <StepHeader step={1} title="Your care circle" sub={unlocked ? 'Having people around you can help. Invite the people who support you.' : 'Having people around you can help. Please upgrade your plan to use this feature.'} />
-          {!unlocked ? (
-            <>
-              <div className="card between">
-                <div className="stack" style={{ gap: 8, maxWidth: 300 }}>
-                  <span className="badge badge-gold" style={{ alignSelf: 'flex-start' }}><Crown size={11} />Available with Bridge</span>
-                  <div className="h-lg">People in your circle</div>
-                  <div className="tiny muted">Your at the Center. Invite up to 3 people to add check-ins. Everyone else, like a doctor, an uncle, or a friend, can be listed for your records. They don’t get a login.</div>
-                </div>
-                <div className="stack" style={{ alignItems: 'center', gap: 6 }}>
-                  <CircleDiagram name={`${name} John`} people={[]} />
-                  <div className="row tiny muted"><span style={{ width: 7, height: 7, borderRadius: 9, background: 'var(--sage)' }} />Can sign in <span style={{ width: 7, height: 7, borderRadius: 9, border: '1px solid var(--line)', marginLeft: 6 }} />Listed only</div>
-                </div>
-              </div>
-              <button className="btn btn-gold btn-block" onClick={() => nav('/onboarding/plan')}>See plans <ChevronRight size={14} /></button>
-              <div className="card between" style={{ padding: '12px 14px' }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => nav('/onboarding/basics')}><ArrowLeft size={14} />Back</button>
-                <button className="btn btn-primary btn-sm" onClick={() => nav('/onboarding/life')}>Skip for now <ChevronRight size={14} /></button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="card stack" style={{ gap: 14 }}>
-                <div className="between">
-                  <div className="stack" style={{ gap: 10 }}>
-                    <div><div className="h-sm">Contributors (up to 3)</div><div className="tiny muted">Full access. They can journal, see everything you share, and add check-ins.</div></div>
-                    <div><div className="h-sm">Care circle members (up to 15)</div><div className="tiny muted">Listed for your records. They don’t get a login.</div></div>
-                  </div>
-                  <CircleDiagram name={`${name} John`} people={contribs.map(c => c.name)} />
-                </div>
-                <div className="grid-2">
-                  <div className="card-muted"><div className="tiny muted">Contributors</div><b>{contribs.length} of 3</b></div>
-                  <div className="card-muted"><div className="tiny muted">Circle members</div><b>{members.length} of 15</b></div>
-                </div>
-              </div>
-              {(['contrib', 'member'] as const).map(kind => {
-                const list = kind === 'contrib' ? contribs : members
-                const max = kind === 'contrib' ? 3 : 15
-                return (
-                  <div key={kind} className="card stack" style={{ gap: 10 }}>
-                    <div className="between">
-                      <div className="small" style={{ fontWeight: 600, textTransform: 'uppercase' }}>{kind === 'contrib' ? 'Contributors' : 'Care circle members'} ({list.length}/{max})</div>
-                    </div>
-                    {list.map((c, i) => (
-                      <div key={i} className="card-muted between">
-                        <div className="row"><span className="avatar" style={{ background: 'var(--sage-100)' }}>{c.name[0]}</span><div><div className="small" style={{ fontWeight: 500 }}>{c.name}</div><div className="tiny muted">“{c.rel}”</div></div></div>
-                        <span className="badge badge-sage">Invited</span>
-                      </div>
-                    ))}
-                    <div className="between card-muted">
-                      <span className="small">{kind === 'contrib' ? 'Invite contributors' : 'Invite care circle member'}</span>
-                      <button className="btn btn-primary btn-sm" disabled={list.length >= max} onClick={() => { setForm({ name: '', rel: '', email: '' }); setAdding(kind) }}><Plus size={13} />Add</button>
-                    </div>
-                  </div>
-                )
-              })}
-              <FooterBar onBack={() => nav('/onboarding/basics')} onSkip={() => nav('/onboarding/life')} onNext={() => nav('/onboarding/life')} />
-            </>
-          )}
+          <StepHeader step={1} title="Your care circle" sub="Having people around you can help. Please upgrade your plan to use this feature." />
+          <div className="card between">
+            <div className="stack" style={{ gap: 8, maxWidth: 300 }}>
+              <span className="badge badge-gold" style={{ alignSelf: 'flex-start' }}><Crown size={11} />Available with Bridge</span>
+              <div className="h-lg">People in your circle</div>
+              <div className="tiny muted">You’re at the center. Invite up to 3 people to add check-ins. Everyone else, like a doctor, an uncle, or a friend, can be listed for your records. They don’t get a login.</div>
+            </div>
+            <div className="stack" style={{ alignItems: 'center', gap: 6, width: 150 }}>
+              <CircleMap name={name} contribs={[]} members={[]} />
+            </div>
+          </div>
+          <button className="btn btn-gold btn-block" onClick={() => nav('/onboarding/plan')}>See plans <ChevronRight size={14} /></button>
+          <div className="card between" style={{ padding: '12px 14px' }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => nav('/onboarding/basics')}><ArrowLeft size={14} />Back</button>
+            <button className="btn btn-primary btn-sm" onClick={() => nav('/onboarding/life')}>Skip for now <ChevronRight size={14} /></button>
+          </div>
         </div>
       </div>
-      {adding && (
-        <Modal title={adding === 'contrib' ? 'Add Collaborator' : 'Add care circle member'} sub="They’ll get an invite by email." onClose={() => setAdding(null)} width={436}>
-          <div className="field"><label className="label">Name</label><input className="input" placeholder="e.g; Maya" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-          <div className="field"><label className="label">Relationship</label><input className="input" placeholder="e.g; Mom" value={form.rel} onChange={e => setForm({ ...form, rel: e.target.value })} /></div>
-          {adding === 'contrib' && <div className="field"><label className="label">Email</label><input className="input" placeholder="Enter their email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>}
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn btn-outline btn-sm" onClick={() => setAdding(null)}>Cancel</button>
-            <button className="btn btn-primary btn-sm" disabled={!form.name.trim()} onClick={() => {
-              const item = { name: form.name.trim(), rel: form.rel.trim() || 'friend' }
-              if (adding === 'contrib') setContribs([...contribs, item]); else setMembers([...members, item])
-              setAdding(null)
-            }}>Send invite</button>
-          </div>
-        </Modal>
-      )}
     </div>
   )
 }
@@ -437,50 +462,57 @@ const chapters = [
 ]
 const aboutPrompts = ['I\'m really good at…', 'I\'ve always wanted to…', 'What makes me happy is…', 'What I do myself to feel better…', 'What others do that helps…']
 
-export function LifeStep() {
+/** Life chapters, "About you" and key life events. Shared by onboarding and Profile › Life. Saves when you leave a box. */
+export function LifeEditor() {
   const { state, update } = useStore()
-  const nav = useNavigate()
   const [text, setText] = useState<Record<string, string>>(state.lifeChapters)
   const [open, setOpen] = useState({ chapters: true, about: true })
   const [eventFor, setEventFor] = useState<string | null>(null)
   const lifeEvents = state.timeline.filter(e => e.kind === 'life')
-  const save = () => { update(s => ({ ...s, lifeChapters: text })); nav('/onboarding/health') }
+  const save = () => update(s => s.lifeChapters === text ? s : ({ ...s, lifeChapters: text }))
+  return (
+    <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 12, alignItems: 'start' }} onBlur={save}>
+      <div className="stack" style={{ gap: 12 }}>
+        <Section icon={<Activity size={14} />} title="Life chapters" sub="Early years, school years, coming of age, and lately."
+          right={<button className="icon-btn" onClick={() => setOpen({ ...open, chapters: !open.chapters })} aria-label="Show or hide life chapters">{open.chapters ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>}>
+          {open.chapters && <div className="stack" style={{ gap: 12 }}>
+            {chapters.map(c => (
+              <div key={c.id} className="card-muted stack" style={{ gap: 8 }}>
+                <div><div className="small" style={{ fontWeight: 600 }}>{c.title}</div><div className="tiny muted">{c.sub}</div></div>
+                <CharArea value={text[c.id] ?? ''} onChange={v => setText({ ...text, [c.id]: v })} placeholder={c.ph} />
+                <button className="link small row" style={{ fontWeight: 500 }} onClick={() => setEventFor(c.title)}><Plus size={12} />Add a key event</button>
+              </div>
+            ))}
+          </div>}
+        </Section>
+        <Section icon={<Sparkles size={14} />} title="About you" sub="A few sentences in ordinary words. Skip any card."
+          right={<button className="icon-btn" onClick={() => setOpen({ ...open, about: !open.about })} aria-label="Show or hide about you">{open.about ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>}>
+          {open.about && <div className="stack" style={{ gap: 12 }}>
+            {aboutPrompts.map(pr => (
+              <div key={pr} className="card-muted"><CharArea value={text[pr] ?? ''} onChange={v => setText({ ...text, [pr]: v })} placeholder={pr} /></div>
+            ))}
+          </div>}
+        </Section>
+      </div>
+      <div className="card" style={{ minHeight: 200 }}>
+        <div className="h-sm" style={{ marginBottom: 12 }}>Key events</div>
+        {lifeEvents.length === 0 ? <div className="tiny muted" style={{ textAlign: 'center', padding: 24 }}>No events added here</div>
+          : lifeEvents.map(e => <div key={e.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div className="small" style={{ fontWeight: 500 }}>{e.title}</div><div className="tiny muted">{e.type} · {e.start}</div></div>)}
+      </div>
+      {eventFor && <EventModal kind="life" chapter={eventFor} onClose={() => setEventFor(null)} />}
+    </div>
+  )
+}
+
+export function LifeStep() {
+  const nav = useNavigate()
   return (
     <div className="ob">
       <div className="stack" style={{ gap: 12, maxWidth: 1360, margin: '0 auto' }}>
         <StepHeader step={2} title="Add your life journey" sub="Share the events that shaped you. For each chapter, tell us what life was like, what you enjoyed, and what was hard. Optional, and you can come back anytime." />
-        <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 12, alignItems: 'start' }}>
-          <div className="stack" style={{ gap: 12 }}>
-            <Section icon={<Activity size={14} />} title="Life chapters" sub="Early years, school years, coming of age, and lately."
-              right={<button className="icon-btn" onClick={() => setOpen({ ...open, chapters: !open.chapters })}>{open.chapters ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>}>
-              {open.chapters && <div className="stack" style={{ gap: 12 }}>
-                {chapters.map(c => (
-                  <div key={c.id} className="card-muted stack" style={{ gap: 8 }}>
-                    <div><div className="small" style={{ fontWeight: 600 }}>{c.title}</div><div className="tiny muted">{c.sub}</div></div>
-                    <CharArea value={text[c.id] ?? ''} onChange={v => setText({ ...text, [c.id]: v })} placeholder={c.ph} />
-                    <button className="link small row" style={{ fontWeight: 500 }} onClick={() => setEventFor(c.title)}><Plus size={12} />Add a key event</button>
-                  </div>
-                ))}
-              </div>}
-            </Section>
-            <Section icon={<Sparkles size={14} />} title="About you" sub="A few sentences in ordinary words. Skip any card."
-              right={<button className="icon-btn" onClick={() => setOpen({ ...open, about: !open.about })}>{open.about ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>}>
-              {open.about && <div className="stack" style={{ gap: 12 }}>
-                {aboutPrompts.map(pr => (
-                  <div key={pr} className="card-muted"><CharArea value={text[pr] ?? ''} onChange={v => setText({ ...text, [pr]: v })} placeholder={pr} /></div>
-                ))}
-              </div>}
-            </Section>
-            <FooterBar onBack={() => nav('/onboarding/care-circle')} onSkip={() => nav('/onboarding/health')} onNext={save} />
-          </div>
-          <div className="card" style={{ minHeight: 200 }}>
-            <div className="h-sm" style={{ marginBottom: 12 }}>Key life events</div>
-            {lifeEvents.length === 0 ? <div className="tiny muted" style={{ textAlign: 'center', padding: 24 }}>No events added here</div>
-              : lifeEvents.map(e => <div key={e.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div className="small" style={{ fontWeight: 500 }}>{e.title}</div><div className="tiny muted">{e.type} · {e.start}</div></div>)}
-          </div>
-        </div>
+        <LifeEditor />
+        <div style={{ maxWidth: 'calc(100% - 372px)' }}><FooterBar onBack={() => nav('/onboarding/care-circle')} onSkip={() => nav('/onboarding/health')} onNext={() => nav('/onboarding/health')} /></div>
       </div>
-      {eventFor && <EventModal kind="life" chapter={eventFor} onClose={() => setEventFor(null)} />}
     </div>
   )
 }

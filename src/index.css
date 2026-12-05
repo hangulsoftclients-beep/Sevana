@@ -606,3 +606,25 @@ img { display: block; }
 .in-influence em { font-style: normal; font-size: 11px; color: #545a69; }
 .in-influence p { margin: 4px 0 0; }
 @media (max-width: 1100px) { .in-two, .in-linked { grid-template-columns: 1fr; } }
+
+/* ---------- Care circle editor (Figma 623:7667) ---------- */
+.cc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.cc-info { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cc-info .card { display: flex; gap: 12px; align-items: flex-start; }
+.cc-info b { font-size: 14px; font-weight: 600; color: #00081f; }
+.cc-info em { font-style: normal; font-weight: 400; }
+.cc-info p { margin: 4px 0 0; font-size: 11px; color: #545a69; }
+.icon-tile.purple { background: #f2effa; color: #8a6fd6; }
+.cc-bar { height: 6px; margin-top: 10px; border-radius: 3px; background: #f0f0f2; overflow: hidden; }
+.cc-bar span { display: block; height: 100%; background: #6b9888; }
+.cc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; font-size: 15px; color: #00081f; }
+.cc-row.contrib { background: #eef3f0; }
+.cc-row.member { background: #f4f1fc; }
+.cc-row .btn-outline { background: #fff; }
+.cc-help { padding: 14px 16px; border-radius: 12px; background: #fde6db; font-size: 12px; color: #00081f; }
+.cc-help b { font-size: 13px; }
+.cc-help p { margin: 4px 0 0; }
+.circle-map { width: 100%; max-width: 240px; margin: 0 auto; display: block; font-family: Poppins, sans-serif; }
+.cc-dot { width: 12px; height: 12px; border-radius: 6px; background: #b9d4c9; border: 1px solid #4c6c61; display: inline-block; }
+.cc-dot.dashed { background: #fff; border: 1px dashed #8a6fd6; }
+@media (max-width: 1100px) { .cc-grid, .cc-info { grid-template-columns: 1fr; } }

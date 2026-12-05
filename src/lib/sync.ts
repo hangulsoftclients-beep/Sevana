@@ -24,12 +24,16 @@ const tables = {
     from: (r: Row): TimelineEvent => ({ id: r.id, kind: r.kind as TimelineEvent['kind'], type: r.type as string, title: r.title as string, start: r.start_label as string, end: (r.end_label as string) ?? undefined, ongoing: r.ongoing as boolean, details: r.details as string }),
   },
   care_team: {
-    to: (p: CarePerson): Row => ({ id: p.id, name: p.name, role: p.role, start_date: p.startDate.slice(0, 10), past: !!p.past }),
-    from: (r: Row): CarePerson => ({ id: r.id, name: r.name as string, role: r.role as string, startDate: (r.start_date as string) ?? new Date().toISOString(), past: r.past as boolean }),
+    to: (p: CarePerson): Row => ({ id: p.id, name: p.name, role: p.role, start_date: p.startDate.slice(0, 10), past: !!p.past, end_date: p.endDate?.slice(0, 10) ?? null }),
+    from: (r: Row): CarePerson => ({ id: r.id, name: r.name as string, role: r.role as string, startDate: (r.start_date as string) ?? new Date().toISOString(), past: r.past as boolean, endDate: (r.end_date as string | null) ?? undefined }),
   },
   appointments: {
-    to: (a: Appointment): Row => ({ id: a.id, title: a.title, provider: a.provider, location: a.location, notes: `${a.when}${a.notes ? `\n${a.notes}` : ''}` }),
-    from: (r: Row): Appointment => { const [when, ...rest] = String(r.notes ?? '').split('\n'); return { id: r.id, title: r.title as string, provider: r.provider as string, location: r.location as string, when: when ?? '', notes: rest.join('\n') } },
+    to: (a: Appointment): Row => ({ id: a.id, title: a.title, provider: a.provider, location: a.location, notes: `${a.when}${a.notes ? `\n${a.notes}` : ''}`, meta: { repeat: a.repeat, cancelled: a.cancelled, outcome: a.outcome } }),
+    from: (r: Row): Appointment => {
+      const [when, ...rest] = String(r.notes ?? '').split('\n')
+      const meta = (r.meta ?? {}) as Pick<Appointment, 'repeat' | 'cancelled' | 'outcome'>
+      return { id: r.id, title: r.title as string, provider: r.provider as string, location: r.location as string, when: when ?? '', notes: rest.join('\n'), ...meta }
+    },
   },
 } as const
 
@@ -51,9 +55,10 @@ export async function pull(): Promise<Partial<State> | null> {
     out.plan = p.plan
     out.onboarded = p.onboarded
     out.lifeChapters = p.life_chapters ?? {}
-    const { prefs, ...details } = (p.details ?? {}) as Record<string, unknown>
+    const { prefs, circle, ...details } = (p.details ?? {}) as Record<string, unknown>
     if (Object.keys(details).length) out.profile = details as unknown as State['profile']
     out.prefs = { ...defaultPrefs, ...((prefs as Partial<State['prefs']>) ?? {}) }
+    if (Array.isArray(circle)) out.circle = circle as State['circle']
   }
   if (chat.data) out.sevaChat = chat.data.reverse().map(m => ({ from: m.sender === 'me' ? 'me' : 'seva', text: m.body as string, at: m.created_at as string, chat: (m.chat_id as string | null) ?? undefined }))
   out.checkins = Object.fromEntries((checkins.data ?? []).map(r => [r.date, { ...(r.data as CheckIn), date: r.date }]))
@@ -110,8 +115,8 @@ async function write(prev: State, next: State) {
   const errors: unknown[] = []
   const step = async (fn: () => Promise<unknown>) => { try { await fn() } catch (e) { errors.push(e) } }
 
-  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.account?.name !== next.account?.name) {
-    await step(async () => ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs }, life_chapters: next.lifeChapters }).eq('id', user.id), 'profiles'))
+  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.circle !== next.circle || prev.account?.name !== next.account?.name) {
+    await step(async () => ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs, circle: next.circle }, life_chapters: next.lifeChapters }).eq('id', user.id), 'profiles'))
   }
 
   if (prev.checkins !== next.checkins) {
