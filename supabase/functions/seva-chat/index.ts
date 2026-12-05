@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const key = Deno.env.get('GEMINI_API_KEY')
+  const key = Deno.env.get('GEMINI_API_KEY') || Deno.env.get('Gemini_key')
   if (!key) return json({ error: 'GEMINI_API_KEY is not set' }, 500)
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest'
 
