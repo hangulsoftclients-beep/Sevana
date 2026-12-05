@@ -655,3 +655,47 @@ img { display: block; }
   #share-print { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; }
   .no-print { display: none !important; }
 }
+
+/* Community */
+.cm-sec { display: flex; flex-direction: column; gap: 14px; }
+.cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.cm-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid #e6e6e9; border-radius: 14px; background: #fff; }
+.cm-av { width: 28px; height: 28px; border-radius: 50%; background: #eef2f0; display: grid; place-items: center; font-size: 11px; font-weight: 500; flex: none; }
+.cm-av.dark { background: var(--sage); color: #fff; }
+.cm-tag { padding: 3px 8px; border-radius: 6px; background: #eef2f0; color: #6b9888; font-size: 10px; }
+.cm-match { padding: 3px 8px; border-radius: 99px; background: #eef2f0; color: #6b9888; font-size: 10px; }
+.cm-quote { padding: 10px 12px; border-radius: 8px; background: #f2f1ec; font-size: 13px; }
+.cm-intro { position: relative; background: #f2f1ec; border-radius: 8px; padding: 10px 12px 22px; }
+.cm-intro textarea { width: 100%; border: 0; background: transparent; resize: none; font: 400 13px Poppins, sans-serif; outline: none; color: #00081f; }
+.cm-intro span { position: absolute; right: 12px; bottom: 6px; font-size: 11px; color: #545a69; }
+.cm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cm-warn { padding: 10px 14px; border-radius: 8px; background: #fdf0cf; font-size: 11px; color: #3d3d3d; }
+.cm-center { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 32px; }
+.cm-rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 1000px; }
+.cm-rule { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid #e6e6e9; border-radius: 14px; background: #fafafa; font-size: 12px; color: #545a69; }
+.cm-rule b { font-size: 14px; color: #00081f; }
+.cm-rule ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 8px; }
+.cm-ic { width: 30px; height: 30px; border-radius: 8px; background: #fff; display: grid; place-items: center; color: var(--sage); }
+.cm-note { padding: 12px; border-radius: 10px; background: #fff; color: #00081f; font-size: 12px; }
+.cm-check { accent-color: var(--sage); width: 16px; height: 16px; }
+.cm-crit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; width: 100%; padding: 18px; border-radius: 14px; background: #f6f7f6; }
+.cm-crit label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.cm-crit label > span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.cm-chat { display: grid; grid-template-columns: 300px 1fr; gap: 16px; min-height: 520px; }
+.cm-list { display: flex; flex-direction: column; padding: 12px; gap: 0; }
+.cm-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 8px; background: #f6f7f6; margin-bottom: 6px; color: #545a69; }
+.cm-search input { border: 0; background: transparent; outline: none; flex: 1; font: 400 12px Poppins, sans-serif; }
+.cm-conv { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 8px; border: 0; border-bottom: 1px solid #ecedea; background: transparent; cursor: pointer; font-family: inherit; }
+.cm-conv.on { background: #f4f8f6; }
+.cm-thread { display: flex; flex-direction: column; gap: 14px; }
+.cm-thread-head { padding-bottom: 12px; border-bottom: 1px solid #ecedea; }
+.cm-msgs { flex: 1; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.cm-msg { display: flex; gap: 8px; max-width: 80%; }
+.cm-msg.me { flex-direction: row-reverse; align-self: flex-end; text-align: right; }
+.cm-msg > div { display: flex; flex-direction: column; gap: 4px; }
+.cm-msg.me > div { align-items: flex-end; }
+.cm-bubble { padding: 8px 12px; border-radius: 8px; background: #f6f7f6; font-size: 12px; text-align: left; }
+.cm-msg.me .cm-bubble { background: var(--sage); color: #fff; }
+.cm-crisis { padding: 12px 14px; border-radius: 8px; background: #fdeeee; color: #c0392b; font-size: 13px; }
+@media (max-width: 900px) { .cm-rules, .cm-crit, .cm-chat { grid-template-columns: 1fr; } }
+.center { text-align: center; align-items: center; }

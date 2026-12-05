@@ -5,10 +5,9 @@ import {
   CreditCard, Download, Lock,
 } from 'lucide-react'
 import timelineArt from '../assets/illustrations/timeline.png'
-import communityArt from '../assets/illustrations/community.png'
 import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
-import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
+import { Modal, PasswordInput, Seg, useToast } from '../components/ui'
 import { CircleEditor, EventModal, LifeEditor } from './Onboarding'
 import { emailEnabled, updatePassword } from '../lib/auth'
 import { initials, isUnlocked, useStore, type TimelineEvent } from '../store'
@@ -159,26 +158,6 @@ export function Profile() {
 }
 
 /* ---------- Share / Community ---------- */
-
-export function Community() {
-  const { state } = useStore()
-  const head = <PageHead title="Connect with others" sub="Connect privately with others who may understand what you’re going through." />
-  if (!isUnlocked(state.plan, 'community')) return <>{head}<Upgrade art={communityArt} feature="Community" /></>
-  const groups = [['Living with bipolar', 'Weekly · Thursdays 6 PM', 14], ['Sleep and routines', 'Every other Monday', 9], ['Family and partners', 'Weekly · Sundays', 21]] as const
-  return (
-    <>{head}
-      <div className="grid-3">
-        {groups.map(([n, w, m]) => (
-          <div key={n} className="card stack" style={{ gap: 8 }}>
-            <span className="icon-tile"><Lock size={16} /></span>
-            <div className="h-md">{n}</div><div className="tiny muted">{w} · {m} members · Private, hosted</div>
-            <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>Request to join</button>
-          </div>
-        ))}
-      </div>
-    </>
-  )
-}
 
 /* ---------- Resources ---------- */
 

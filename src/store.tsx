@@ -63,6 +63,10 @@ export type Appointment = { id: string; title: string; provider: string; when: s
 /** One chat message. `chat` groups messages into conversations, `at` is an ISO time. */
 export type SevaMsg = { from: 'me' | 'seva'; text: string; at?: string; chat?: string }
 
+/** A peer's state as far as this user is concerned. */
+export type PeerMsg = { from: 'me' | 'them'; text: string; at: string }
+export type PeerState = { status: 'sent' | 'received' | 'connected' | 'notnow' | 'ended'; fromThem?: boolean; intro?: string; at: string; messages?: PeerMsg[] }
+export type Community = { agreed: boolean; criteria: string[]; note: string; peers: Record<string, PeerState> }
 /** Someone in the care circle. Contributors get a login (invited by email); members are listed only. */
 export type CircleMember = { id: string; kind: 'contrib' | 'member'; name: string; rel: string; email?: string }
 
@@ -96,6 +100,7 @@ export type State = {
   prefs: Prefs
   circle: CircleMember[]
   shares: SharedSummary[]
+  community: Community
 }
 
 const emptyProfile: Profile = {
@@ -122,6 +127,7 @@ export const initialState: State = {
   prefs: defaultPrefs,
   circle: [],
   shares: [],
+  community: { agreed: false, criteria: [], note: '', peers: {} },
 }
 
 const KEY = 'sevana.survivor.v1'
