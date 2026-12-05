@@ -66,6 +66,9 @@ export type SevaMsg = { from: 'me' | 'seva'; text: string; at?: string; chat?: s
 /** Someone in the care circle. Contributors get a login (invited by email); members are listed only. */
 export type CircleMember = { id: string; kind: 'contrib' | 'member'; name: string; rel: string; email?: string }
 
+/** A summary made in Share, kept so it shows in Share › History. */
+export type SharedSummary = { id: string; title: string; type: string; doctor: string; from: string; to: string; include: string[]; createdAt: string }
+
 export type CustomItem = { name: string; type: 'yesno' | 'options'; options: string[] }
 export type Prefs = {
   customItems: CustomItem[]
@@ -92,6 +95,7 @@ export type State = {
   sevaChatId: string
   prefs: Prefs
   circle: CircleMember[]
+  shares: SharedSummary[]
 }
 
 const emptyProfile: Profile = {
@@ -117,6 +121,7 @@ export const initialState: State = {
   sevaChatId: '',
   prefs: defaultPrefs,
   circle: [],
+  shares: [],
 }
 
 const KEY = 'sevana.survivor.v1'

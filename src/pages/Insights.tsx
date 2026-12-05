@@ -8,10 +8,10 @@ import { fromISO, isUnlocked, toISO, todayISO, useStore, type CheckIn } from '..
 
 /* Insight: Figma 672:28209 (before day 7), 679:34714 (patterns), 2059:502972 (medicine). */
 
-type Dim = { key: string; label: string; color: string; get: (c: CheckIn) => number | undefined }
+export type Dim = { key: string; label: string; color: string; get: (c: CheckIn) => number | undefined }
 /** Every answer mapped onto a 1–5 scale so they can share one chart. */
 const scale = (v: number | undefined, n: number) => v === undefined ? undefined : 1 + ((v - 1) * 4) / (n - 1)
-const dims: Dim[] = [
+export const dims: Dim[] = [
   { key: 'mood', label: 'Mood', color: '#6b9888', get: c => c.mood },
   { key: 'sleep', label: 'Sleep', color: '#e0b23a', get: c => c.sleep === undefined ? undefined : Math.min(5, Math.max(1, c.sleep / 2)) },
   { key: 'appetite', label: 'Appetite', color: '#e9715a', get: c => scale(c.appetite, 3) },
@@ -49,13 +49,38 @@ function pearson(pairs: [number, number][]) {
   for (const [x, y] of pairs) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2 }
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0
 }
-const avg = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN
+export const avg = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN
 
 /** Parses timeline dates like "15 October 2026", "October 2026", "2026" or ISO. */
 function eventDate(v: string) {
   if (/^\d{4}-\d{2}/.test(v)) return fromISO(v.slice(0, 10).length === 10 ? v.slice(0, 10) : `${v.slice(0, 7)}-01`)
   const d = new Date(/^\d{4}$/.test(v) ? `1 January ${v}` : /^[A-Za-z]/.test(v) ? `1 ${v}` : v)
   return isNaN(+d) ? null : d
+}
+
+export type Link = { f: number; o: number; r: number; n: number }
+/** Links between things in the day and how you felt, over every check-in (|r| ≥ 0.2, at least 5 days). */
+export function linksFor(all: CheckIn[]): Link[] {
+  return factors.flatMap((f, fi) => outcomes.map((o, oi) => {
+    const pairs = all.map(c => [f.get(c), o.get(c)]).filter((p): p is [number, number] => p[0] !== undefined && p[1] !== undefined)
+    return { f: fi, o: oi, r: pearson(pairs), n: pairs.length }
+  })).filter(l => Math.abs(l.r) >= 0.2)
+}
+export type Insight = { kind: 'good' | 'low' | 'trend'; title: string; text: string }
+/** Plain-language insights from the links, plus a week-on-week mood change. */
+export function insightsFor(links: Link[], checkins: Record<string, CheckIn>): Insight[] {
+  const out: Insight[] = [...links].sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map(l => ({
+    kind: l.r > 0 ? 'good' : 'low',
+    title: `${factors[l.f]!.label} goes with ${l.r > 0 ? 'better' : 'lower'} ${outcomes[l.o]!.label.toLowerCase()}`,
+    text: `Days with ${l.r > 0 ? 'more' : 'less'} ${factors[l.f]!.label.toLowerCase()} tended to have ${l.r > 0 ? 'higher' : 'lower'} ${outcomes[l.o]!.label.toLowerCase()}. Based on ${l.n} days.`,
+  }))
+  const week = (back: number) => avg(Object.values(checkins).filter(c => {
+    const age = (Date.now() - +fromISO(c.date)) / 864e5
+    return age >= back * 7 && age < (back + 1) * 7 && c.mood
+  }).map(c => c.mood!))
+  const w0 = week(0), w1 = week(1)
+  if (!isNaN(w0) && !isNaN(w1) && Math.abs(w0 - w1) >= 0.3) out.push({ kind: 'trend', title: `Mood ${w0 > w1 ? 'up' : 'down'} this week`, text: `Average ${w0.toFixed(1)} this week against ${w1.toFixed(1)} the week before.` })
+  return out
 }
 
 export default function Insights() {
@@ -134,23 +159,8 @@ function Patterns() {
   }, [period, custom, all])
   const inRange = days.map(d => state.checkins[d]).filter((c): c is CheckIn => !!c)
 
-  // Links between the day and how you felt, over every check-in.
-  const links = useMemo(() => factors.flatMap((f, fi) => outcomes.map((o, oi) => {
-    const pairs = all.map(c => [f.get(c), o.get(c)]).filter((p): p is [number, number] => p[0] !== undefined && p[1] !== undefined)
-    return { f: fi, o: oi, r: pearson(pairs), n: pairs.length }
-  })).filter(l => Math.abs(l.r) >= 0.2), [all])
-  const insights = [...links].sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map(l => ({
-    kind: l.r > 0 ? 'good' : 'low',
-    title: `${factors[l.f]!.label} goes with ${l.r > 0 ? 'better' : 'lower'} ${outcomes[l.o]!.label.toLowerCase()}`,
-    text: `Days with ${l.r > 0 ? 'more' : 'less'} ${factors[l.f]!.label.toLowerCase()} tended to have ${l.r > 0 ? 'higher' : 'lower'} ${outcomes[l.o]!.label.toLowerCase()}. Based on ${l.n} days.`,
-  }))
-  // Week on week change in mood.
-  const week = (back: number) => avg(Object.values(state.checkins).filter(c => {
-    const age = (Date.now() - +fromISO(c.date)) / 864e5
-    return age >= back * 7 && age < (back + 1) * 7 && c.mood
-  }).map(c => c.mood!))
-  const w0 = week(0), w1 = week(1)
-  if (!isNaN(w0) && !isNaN(w1) && Math.abs(w0 - w1) >= 0.3) insights.push({ kind: 'trend', title: `Mood ${w0 > w1 ? 'up' : 'down'} this week`, text: `Average ${w0.toFixed(1)} this week against ${w1.toFixed(1)} the week before.` })
+  const links = useMemo(() => linksFor(all), [all])
+  const insights = insightsFor(links, state.checkins)
   const [more, setMore] = useState(false)
 
   const moodAvg = avg(inRange.map(c => c.mood).filter((v): v is number => v !== undefined))
@@ -214,7 +224,7 @@ function Patterns() {
   )
 }
 
-function Chart({ days, dims, marks }: { days: string[]; dims: Dim[]; marks: string[] }) {
+export function Chart({ days, dims, marks }: { days: string[]; dims: Dim[]; marks: string[] }) {
   const { state } = useStore()
   const W = 760, H = 230, L = 22, R = 10, T = 26, B = 28
   const x = (i: number) => L + (days.length < 2 ? 0 : (i * (W - L - R)) / (days.length - 1))

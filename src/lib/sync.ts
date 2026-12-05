@@ -55,10 +55,11 @@ export async function pull(): Promise<Partial<State> | null> {
     out.plan = p.plan
     out.onboarded = p.onboarded
     out.lifeChapters = p.life_chapters ?? {}
-    const { prefs, circle, ...details } = (p.details ?? {}) as Record<string, unknown>
+    const { prefs, circle, shares, ...details } = (p.details ?? {}) as Record<string, unknown>
     if (Object.keys(details).length) out.profile = details as unknown as State['profile']
     out.prefs = { ...defaultPrefs, ...((prefs as Partial<State['prefs']>) ?? {}) }
     if (Array.isArray(circle)) out.circle = circle as State['circle']
+    if (Array.isArray(shares)) out.shares = shares as State['shares']
   }
   if (chat.data) out.sevaChat = chat.data.reverse().map(m => ({ from: m.sender === 'me' ? 'me' : 'seva', text: m.body as string, at: m.created_at as string, chat: (m.chat_id as string | null) ?? undefined }))
   out.checkins = Object.fromEntries((checkins.data ?? []).map(r => [r.date, { ...(r.data as CheckIn), date: r.date }]))
@@ -115,8 +116,8 @@ async function write(prev: State, next: State) {
   const errors: unknown[] = []
   const step = async (fn: () => Promise<unknown>) => { try { await fn() } catch (e) { errors.push(e) } }
 
-  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.circle !== next.circle || prev.account?.name !== next.account?.name) {
-    await step(async () => ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs, circle: next.circle }, life_chapters: next.lifeChapters }).eq('id', user.id), 'profiles'))
+  if (prev.profile !== next.profile || prev.plan !== next.plan || prev.onboarded !== next.onboarded || prev.lifeChapters !== next.lifeChapters || prev.prefs !== next.prefs || prev.circle !== next.circle || prev.shares !== next.shares || prev.account?.name !== next.account?.name) {
+    await step(async () => ok(await sb.from('profiles').update({ name: next.account?.name ?? '', plan: next.plan, onboarded: next.onboarded, details: { ...next.profile, prefs: next.prefs, circle: next.circle, shares: next.shares }, life_chapters: next.lifeChapters }).eq('id', user.id), 'profiles'))
   }
 
   if (prev.checkins !== next.checkins) {

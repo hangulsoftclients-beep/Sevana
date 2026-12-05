@@ -628,3 +628,30 @@ img { display: block; }
 .cc-dot { width: 12px; height: 12px; border-radius: 6px; background: #b9d4c9; border: 1px solid #4c6c61; display: inline-block; }
 .cc-dot.dashed { background: #fff; border: 1px dashed #8a6fd6; }
 @media (max-width: 1100px) { .cc-grid, .cc-info { grid-template-columns: 1fr; } }
+
+/* Share */
+.sh-form { display: flex; flex-direction: column; gap: 18px; }
+.btn-dashed { border: 1px dashed #6b9888; background: #f4f8f6; color: #2d4039; white-space: nowrap; }
+.sh-include { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.sh-include button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid #e6e6e9; border-radius: 10px; background: #fff; font: 400 12px Poppins, sans-serif; color: #545a69; cursor: pointer; text-align: left; }
+.sh-include button.on { background: #e3eee9; border-color: #6b9888; color: #2d4039; }
+.sh-seva { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #f6f7f5; border: 1px solid #ecedea; }
+.sh-seva p { margin: 0; flex: 1; font-size: 13px; line-height: 1.6; color: #00081f; }
+.sh-seva textarea { flex: 1; }
+.sh-toggles { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; }
+.switch { width: 38px; height: 22px; border-radius: 99px; border: 0; background: #d7d9dc; position: relative; cursor: pointer; transition: background .15s; flex: none; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch.on { background: var(--sage); }
+.switch.on::after { left: 19px; }
+.sh-doc { display: flex; flex-direction: column; gap: 18px; }
+.sh-doc-head { padding-bottom: 12px; border-bottom: 1px solid #ecedea; }
+.sh-doc section { display: flex; flex-direction: column; gap: 8px; }
+.sh-doc h4 { margin: 0; font-size: 14px; font-weight: 600; color: #00081f; }
+.sh-box { padding: 14px 16px; border-radius: 12px; background: #f6f7f5; font-size: 13px; line-height: 1.6; }
+.sh-foot { padding-top: 12px; border-top: 1px solid #ecedea; }
+@media print {
+  body * { visibility: hidden; }
+  #share-print, #share-print * { visibility: visible; }
+  #share-print { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; }
+  .no-print { display: none !important; }
+}

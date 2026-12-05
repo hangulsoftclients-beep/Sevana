@@ -6,13 +6,12 @@ import {
 } from 'lucide-react'
 import timelineArt from '../assets/illustrations/timeline.png'
 import communityArt from '../assets/illustrations/community.png'
-import shareArt from '../assets/illustrations/share.png'
 import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { CircleEditor, EventModal, LifeEditor } from './Onboarding'
 import { emailEnabled, updatePassword } from '../lib/auth'
-import { initials, isUnlocked, recentCheckins, useStore, type TimelineEvent } from '../store'
+import { initials, isUnlocked, useStore, type TimelineEvent } from '../store'
 
 /* ---------- Timeline ---------- */
 
@@ -160,41 +159,6 @@ export function Profile() {
 }
 
 /* ---------- Share / Community ---------- */
-
-export function Share() {
-  const { state } = useStore()
-  const toast = useToast()
-  const [inc, setInc] = useState<string[]>(['Check-ins', 'Medicine', 'Timeline'])
-  const [range, setRange] = useState('Last 30 days')
-  const head = <PageHead title="Share" sub="Make a summary for your care team. You choose what’s included." />
-  if (!isUnlocked(state.plan, 'share')) return <>{head}<Upgrade art={shareArt} feature="Share" /></>
-  const opts = ['Check-ins', 'Medicine', 'Timeline', 'Goals', 'Journal highlights', 'Care team']
-  const week = recentCheckins(state, 30)
-  return (
-    <>{head}
-      <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
-        <div className="card stack" style={{ gap: 14 }}>
-          <div className="h-md">Build your summary</div>
-          <div className="field"><label className="label">Time range</label>
-            <select className="select" value={range} onChange={e => setRange(e.target.value)}>{['Last 7 days', 'Last 30 days', 'Last 90 days'].map(r => <option key={r}>{r}</option>)}</select></div>
-          <div className="label">Include</div>
-          <div className="row wrap" style={{ gap: 8 }}>{opts.map(o => <button key={o} className={'chip' + (inc.includes(o) ? ' on' : '')} onClick={() => setInc(inc.includes(o) ? inc.filter(x => x !== o) : [...inc, o])}>{o}</button>)}</div>
-          <button className="btn btn-primary" onClick={() => toast.show('Summary ready to download')}><Download size={14} />Create summary</button>
-        </div>
-        <div className="card stack" style={{ gap: 10 }}>
-          <div className="h-md">Preview</div>
-          <div className="tiny muted">{state.account?.name} · {range}</div>
-          {inc.includes('Check-ins') && <div className="card-muted small">{week.length} check-ins recorded.</div>}
-          {inc.includes('Medicine') && <div className="card-muted small">Medicine: {state.profile.medicines.map(m => m.name).join(', ') || 'none listed'}</div>}
-          {inc.includes('Timeline') && <div className="card-muted small">{state.timeline.length} timeline moments.</div>}
-          {inc.includes('Goals') && <div className="card-muted small">Goals: {state.goals.map(g => g.title).join(', ') || 'none yet'}</div>}
-          {inc.includes('Care team') && <div className="card-muted small">Care team: {state.careTeam.map(c => c.name).join(', ') || 'none listed'}</div>}
-        </div>
-      </div>
-      {toast.node}
-    </>
-  )
-}
 
 export function Community() {
   const { state } = useStore()
