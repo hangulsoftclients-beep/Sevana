@@ -488,26 +488,34 @@ export function LifeStep() {
 /* ---------- Step 4: Health journey ---------- */
 
 export const healthEventTypes = ['Diagnosed', 'Started new medication', 'Medication change', 'Hospital stay', 'Therapy started', 'Crisis', 'Symptoms began', 'Other']
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const days = Array.from({ length: 31 }, (_, i) => String(i + 1))
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const years = Array.from({ length: 60 }, (_, i) => String(new Date().getFullYear() - i))
 
-export function TimelineForm({ kind, onAdd, chapter }: { kind: 'health' | 'life'; onAdd: (e: TimelineEvent) => void; chapter?: string }) {
+/** Splits "15 October 2026", "October 2026" or "2026" into its parts. */
+function dateParts(v?: string) {
+  const p = (v ?? '').split(' ').filter(Boolean)
+  const y = p.find(x => /^\d{4}$/.test(x)) ?? '', m = p.find(x => months.includes(x)) ?? '', d = p.find(x => /^\d{1,2}$/.test(x)) ?? ''
+  return { d, m, y }
+}
+
+export function TimelineForm({ kind, onAdd, chapter, initial }: { kind: 'health' | 'life'; onAdd: (e: TimelineEvent) => void; chapter?: string; initial?: TimelineEvent }) {
   const blank = { type: '', title: '', sd: '', sm: '', sy: '', ed: '', em: '', ey: '', ongoing: false, details: '' }
-  const [f, setF] = useState(blank)
+  const start = dateParts(initial?.start), end = dateParts(initial?.end)
+  const [f, setF] = useState(initial ? { type: initial.type, title: initial.title, sd: start.d, sm: start.m, sy: start.y, ed: end.d, em: end.m, ey: end.y, ongoing: !!initial.ongoing, details: initial.details ?? '' } : blank)
   const [err, setErr] = useState('')
   const set = (p: Partial<typeof blank>) => setF({ ...f, ...p })
   const add = () => {
     if (!f.type && kind === 'health') return setErr('Pick what kind of event this was.')
     if (!f.sy) return setErr('Add at least the year it started.')
-    onAdd({ id: uid(), kind, type: f.type || chapter || 'Life event', title: f.title || f.type || 'Key event',
-      start: [f.sm, f.sy].filter(Boolean).join(' '), end: f.ongoing ? undefined : [f.em, f.ey].filter(Boolean).join(' ') || undefined, ongoing: f.ongoing, details: f.details })
+    onAdd({ id: initial?.id ?? uid(), kind, type: f.type || chapter || 'Life event', title: f.title || f.type || 'Key event',
+      start: [f.sm && f.sd, f.sm, f.sy].filter(Boolean).join(' '), end: f.ongoing ? undefined : [f.em && f.ed, f.em, f.ey].filter(Boolean).join(' ') || undefined, ongoing: f.ongoing, details: f.details })
     setF(blank); setErr('')
   }
   const DateRow = ({ prefix }: { prefix: 's' | 'e' }) => (
     <div className="grid-3">
       <div className="field"><label className="label">Day<span className="opt">(optional)</span></label>
-        <select className="select" value={f[`${prefix}d`]} onChange={e => set({ [`${prefix}d`]: e.target.value })}><option value="">e.g.,Monday</option>{days.map(d => <option key={d}>{d}</option>)}</select></div>
+        <select className="select" value={f[`${prefix}d`]} onChange={e => set({ [`${prefix}d`]: e.target.value })}><option value="">e.g.,15</option>{days.map(d => <option key={d}>{d}</option>)}</select></div>
       <div className="field"><label className="label">Month<span className="opt">(optional)</span></label>
         <select className="select" value={f[`${prefix}m`]} onChange={e => set({ [`${prefix}m`]: e.target.value })}><option value="">e.g.,March</option>{months.map(d => <option key={d}>{d}</option>)}</select></div>
       <div className="field"><label className="label">Year <span className="req">*</span></label>
@@ -530,16 +538,21 @@ export function TimelineForm({ kind, onAdd, chapter }: { kind: 'health' | 'life'
       <div className="field"><label className="label" style={{ fontSize: 13 }}>Details</label>
         <CharArea value={f.details} onChange={v => set({ details: v })} placeholder="Anything that would help someone understand what happened." /></div>
       {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
-      <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-end' }} onClick={add}><Plus size={13} />Add to Timeline</button>
+      <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-end' }} onClick={add}>{initial ? 'Save changes' : <><Plus size={13} />Add to Timeline</>}</button>
     </div>
   )
 }
 
-export function EventModal({ kind, chapter, onClose }: { kind: 'health' | 'life'; chapter?: string; onClose: () => void }) {
+export function EventModal({ kind, chapter, event, onClose }: { kind: 'health' | 'life'; chapter?: string; event?: TimelineEvent; onClose: () => void }) {
   const { update } = useStore()
+  const what = kind === 'health' ? 'health event' : `key event${chapter ? ` · ${chapter}` : ''}`
   return (
-    <Modal title={kind === 'health' ? 'Add a health event' : `Add a key event${chapter ? ` · ${chapter}` : ''}`} sub="Add as little or as much as you like." onClose={onClose} width={560}>
-      <TimelineForm kind={kind} chapter={chapter} onAdd={e => { update(s => ({ ...s, timeline: [...s.timeline, e] })); onClose() }} />
+    <Modal title={event ? `Edit ${what}` : `Add a ${what}`} sub="Add as little or as much as you like." onClose={onClose} width={560}>
+      <TimelineForm kind={kind} chapter={chapter} initial={event} onAdd={e => {
+        update(s => ({ ...s, timeline: event ? s.timeline.map(x => x.id === e.id ? e : x) : [...s.timeline, e] })); onClose()
+      }} />
+      {event && <button className="link small" style={{ color: 'var(--danger)', alignSelf: 'flex-start' }}
+        onClick={() => { update(s => ({ ...s, timeline: s.timeline.filter(x => x.id !== event.id) })); onClose() }}>Delete this moment</button>}
     </Modal>
   )
 }

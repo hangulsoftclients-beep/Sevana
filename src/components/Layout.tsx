@@ -33,7 +33,7 @@ const groups: { title?: string; items: Item[] }[] = [
   { title: 'My story', items: [
     { to: '/app/check-in', label: 'Daily Check-in', icon: icNote, subs: [{ label: 'Structured', tab: 'structured' }, { label: 'Quick notes', tab: 'quick' }] },
     { to: '/app/care', label: 'Care', icon: icCare, subs: [{ label: 'Doctor', tab: 'team' }, { label: 'Appointment', tab: 'appointments' }, { label: 'Medicine', tab: 'medicine' }] },
-    { to: '/app/timeline', label: 'Timeline', icon: icClock, subs: [{ label: 'Life chapter', tab: 'life' }, { label: 'Health', tab: 'health' }] },
+    { to: '/app/timeline', label: 'Timeline', icon: icClock, subs: [{ label: 'All', tab: 'all' }, { label: 'Life chapter', tab: 'life' }, { label: 'Health', tab: 'health' }] },
     { to: '/app/insights', label: 'Insights', icon: icChart, feature: 'insights' },
     { to: '/app/profile', label: 'Profile', icon: icProfile, subs: [{ label: 'Basic', tab: 'basics' }, { label: 'Care Circle', tab: 'circle' }, { label: 'Life journey', tab: 'life' }, { label: 'Health Timeline', tab: 'health' }] },
   ] },

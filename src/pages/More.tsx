@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus, Pencil, Trash2, HeartPulse, Flag, Search, Cross, Smile, Stethoscope, Pill, Droplet, House, ShieldPlus,
-  CreditCard, Download, Lock, Clock,
+  CreditCard, Download, Lock,
 } from 'lucide-react'
 import timelineArt from '../assets/illustrations/timeline.png'
 import communityArt from '../assets/illustrations/community.png'
@@ -12,46 +12,65 @@ import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { EventModal } from './Onboarding'
 import { emailEnabled, updatePassword } from '../lib/auth'
-import { initials, isUnlocked, recentCheckins, useStore } from '../store'
+import { initials, isUnlocked, recentCheckins, useStore, type TimelineEvent } from '../store'
 
 /* ---------- Timeline ---------- */
 
+const monthIx = (m: string) => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m.slice(0, 3).toLowerCase())
+/** Sort key for "15 October 2026", "October 2026", "2026" or an ISO date. */
+function eventKey(v: string) {
+  const iso = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(v)
+  if (iso) return +iso[1]! * 10000 + +iso[2]! * 100 + +(iso[3] ?? 0)
+  const p = v.split(' '), y = p.find(x => /^\d{4}$/.test(x)), m = p.find(x => monthIx(x) >= 0), d = p.find(x => /^\d{1,2}$/.test(x))
+  return +(y ?? 0) * 10000 + (m ? monthIx(m) + 1 : 0) * 100 + +(d ?? 0)
+}
+/** "15 Oct 2026" style, as in the Figma timeline. */
+function shortEventDate(v: string) {
+  const iso = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(v)
+  if (iso) return new Date(+iso[1]!, +iso[2]! - 1, +(iso[3] ?? 1)).toLocaleDateString('en-GB', iso[3] ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: 'numeric' })
+  return v.split(' ').map(x => monthIx(x) >= 0 && x.length > 3 ? x.slice(0, 3) : x).join(' ')
+}
+
 export function Timeline() {
-  const { state, update } = useStore()
+  const { state } = useStore()
+  const [params, setParams] = useSearchParams()
+  const tab = (['health', 'life'] as const).find(t => t === params.get('tab')) ?? 'all'
   const [adding, setAdding] = useState<null | 'health' | 'life'>(null)
+  const [editing, setEditing] = useState<TimelineEvent | null>(null)
   const [choose, setChoose] = useState(false)
-  const events = state.timeline
+  const events = state.timeline.filter(e => tab === 'all' || e.kind === tab).sort((a, b) => eventKey(b.start) - eventKey(a.start))
+  const add = () => tab === 'all' ? setChoose(true) : setAdding(tab)
   return (
     <>
       <PageHead title="Life & health journey timeline" sub="Life and health moments in one place. Useful before an appointment." />
+      <Seg value={tab} onChange={t => setParams(t === 'all' ? {} : { tab: t }, { replace: true })}
+        options={[{ value: 'all', label: 'All' }, { value: 'health', label: 'Health' }, { value: 'life', label: 'Life' }]} />
       <div className="card stack grow" style={{ padding: 18, minHeight: 520 }}>
-        <div className="between"><div className="h-md">Life &amp; Health</div><button className="btn btn-primary btn-sm" onClick={() => setChoose(true)}><Plus size={13} />Add a moment</button></div>
+        <div className="between"><div className="h-md">{tab === 'all' ? 'Life & Health' : tab === 'health' ? 'Health' : 'Life'}</div>
+          <button className="btn btn-primary btn-sm" onClick={add}><Plus size={13} />Add your timeline</button></div>
         {events.length === 0 ? (
           <div className="stack" style={{ alignItems: 'center', margin: 'auto', gap: 10, textAlign: 'center' }}>
             <img src={timelineArt} alt="" width={200} />
             <div className="h-lg">Start timeline</div>
             <p className="small muted" style={{ maxWidth: 340 }}>The Timeline helps you capture key moments, track progress, and see how your journey evolves over time.</p>
-            <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('health')}><HeartPulse size={14} />Add a health event</button>
-            <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('life')}><Flag size={14} />Add a life event</button>
+            {tab !== 'life' && <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('health')}><HeartPulse size={14} />Add a health event</button>}
+            {tab !== 'health' && <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('life')}><Flag size={14} />Add a life event</button>}
             <div className="tiny" style={{ fontWeight: 500 }}>Your timeline appears here once you add a moment.</div>
           </div>
         ) : (
-          <div className="stack" style={{ marginTop: 20, paddingLeft: 24, borderLeft: '2px solid var(--sage-200)', gap: 18 }}>
-            {[...events].reverse().map(e => (
-              <div key={e.id} style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: -32, top: 6, width: 14, height: 14, borderRadius: 99, background: e.kind === 'health' ? 'var(--sage)' : 'var(--gold)', border: '3px solid #fff' }} />
-                <div className="card-muted between" style={{ alignItems: 'flex-start' }}>
-                  <div>
-                    <div className="row" style={{ gap: 8 }}><span className={'badge ' + (e.kind === 'health' ? 'badge-sage' : 'badge-gold')}>{e.kind === 'health' ? 'Health' : 'Life'}</span><span className="tiny muted"><Clock size={10} /> {e.start}{e.ongoing ? ' – ongoing' : e.end ? ` – ${e.end}` : ''}</span></div>
-                    <div className="small" style={{ fontWeight: 600, marginTop: 6 }}>{e.title}</div>
-                    <div className="tiny muted">{e.type}</div>
-                    {e.details && <p className="small" style={{ marginTop: 6 }}>{e.details}</p>}
-                  </div>
-                  <Trash2 size={14} style={{ cursor: 'pointer' }} onClick={() => update(s => ({ ...s, timeline: s.timeline.filter(x => x.id !== e.id) }))} />
+          <ol className="tl-list">
+            {events.map(e => (
+              <li key={e.id} className={e.kind}>
+                <div>
+                  <span className="tl-when">{shortEventDate(e.start)}{e.ongoing ? ' – ongoing' : e.end ? ` – ${shortEventDate(e.end)}` : ''} · {e.kind === 'health' ? 'Health' : 'Life'}</span>
+                  <b>{e.title}</b>
+                  {e.type && e.type !== e.title && <span className="tl-type">{e.type}</span>}
+                  {e.details && <p>{e.details}</p>}
                 </div>
-              </div>
+                <button className="icon-btn" onClick={() => setEditing(e)} aria-label={`Edit ${e.title}`}><Pencil size={15} /></button>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
       </div>
       {choose && (
@@ -61,6 +80,7 @@ export function Timeline() {
         </Modal>
       )}
       {adding && <EventModal kind={adding} onClose={() => setAdding(null)} />}
+      {editing && <EventModal kind={editing.kind} event={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }
