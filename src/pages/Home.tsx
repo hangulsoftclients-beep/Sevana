@@ -91,8 +91,8 @@ export default function Home() {
       )}
 
       {firstDay ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
-          <div className="card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, padding: 22 }}>
+        <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 16 }}>
+          <div className="card rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 24, padding: 22 }}>
             <div className="stack" style={{ gap: 14 }}>
               <span className="badge badge-gray" style={{ alignSelf: 'flex-start', height: 28, padding: '0 14px', fontSize: 11, letterSpacing: '.03em' }}><Sparkles size={12} />START HERE</span>
               <div className="h-lg">Daily Check-in</div>
@@ -115,7 +115,7 @@ export default function Home() {
         </div>
       ) : (
         <>
-          <div style={{ background: 'linear-gradient(180deg, #a8cdbf 0%, #dfede7 100%)', borderRadius: 18, padding: 14, display: 'grid', gridTemplateColumns: '1fr 290px', gap: 18 }}>
+          <div className="rg" style={{ background: 'linear-gradient(180deg, #a8cdbf 0%, #dfede7 100%)', borderRadius: 18, padding: 14, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 290px', gap: 18 }}>
             <div className="stack" style={{ padding: 4, gap: 6 }}>
               <h2 style={{ fontSize: 30, fontWeight: 600 }}>{heavier ? 'This week has felt heavier. That’s okay.' : 'You’re finding your rhythm.'}</h2>
               <p style={{ fontSize: 15 }}>You still showed up {week.length} {week.length === 1 ? 'time' : 'times'}. You don’t have to fix anything today.<br />One small thing is enough.</p>
@@ -154,7 +154,7 @@ export default function Home() {
         </>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 16 }}>
         <div className="card stack" style={{ padding: 18, gap: 12 }}>
           <div><div className="h-md" style={{ fontWeight: 600 }}>Health timeline</div><div className="tiny muted">Keep track of your prescribed medications, record when you take them.</div></div>
           <div style={{ background: 'var(--gold-50)', borderRadius: 14, padding: 16 }}>

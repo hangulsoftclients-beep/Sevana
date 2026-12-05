@@ -12,7 +12,7 @@ export const plans: { id: Plan; name: string; tag: string; price: string; desc: 
 
 export function PlanCards({ current, onChoose }: { current: Plan; onChoose: (p: Plan) => void }) {
   return (
-    <div style={{ background: '#eef2f0', borderRadius: 24, padding: '28px 28px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, alignItems: 'stretch' }}>
+    <div className="rg" style={{ background: '#eef2f0', borderRadius: 24, padding: '28px 28px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 14, alignItems: 'stretch' }}>
       {plans.map(p => {
         const isCurrent = p.id === current
         const recommended = p.id === 'pathway'

@@ -35,7 +35,7 @@ function QCard({ n, title, sub, color, icon, children }: { n: number; title: str
 
 function Scale({ options, value, color, onChange }: { options: string[]; value?: number; color: string; onChange: (v: number) => void }) {
   return (
-    <div className="scale" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+    <div className="scale" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
       {options.map((o, i) => (
         <button key={o} className={value === i + 1 ? 'on' : ''} style={value === i + 1 ? { color } : undefined} onClick={() => onChange(i + 1)}>
           <span className="dot-ic" style={{ background: value === i + 1 ? color : `${color}22`, color: value === i + 1 ? '#fff' : color }}>
@@ -132,7 +132,7 @@ export default function CheckIn() {
   return (
     <>
       <PageHead title="Daily check-in" sub="Pick any past date to view or add an Daily Check-in." />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 270px', gap: 16, alignItems: 'start' }}>
+      <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 270px', gap: 16, alignItems: 'start' }}>
         <div className="stack" style={{ gap: 16 }}>
           <div className="card stack" style={{ gap: 16 }}>
             <div className="between" style={{ alignItems: 'flex-start' }}>

@@ -59,7 +59,7 @@ export function Goals() {
     <>
       <PageHead title="Goals" sub="Self-care and recovery goals for you, not values, and not a plan for someone else. Tag journal entries and Check-in when they relate." />
       <Seg value={tab} onChange={setTab} options={[{ value: 'active', label: `Active (${active.length}/5)` }, { value: 'inactive', label: `Inactive (${inactive.length})` }]} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: 16, alignItems: 'start', flex: 1 }}>
+      <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 350px', gap: 16, alignItems: 'start', flex: 1 }}>
         <div className="card stack" style={{ gap: 14, minHeight: 520 }}>
           {tab === 'active' && <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-end' }} disabled={active.length >= 5} onClick={openNew}><Plus size={14} />New goal</button>}
           {list.length === 0 ? (
@@ -148,7 +148,7 @@ export function Journal() {
   return (
     <>
       <PageHead title="Journals" sub="Where are you today? What are you carrying? What do you want?" />
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16, flex: 1 }}>
+      <div className="rg" style={{ display: 'grid', gridTemplateColumns: '280px minmax(0,1fr)', gap: 16, flex: 1 }}>
         <div className="card stack" style={{ gap: 8 }}>
           <button className="row small" style={{ background: 'none', border: 0, fontWeight: 600, padding: 4 }} onClick={() => start()}><Plus size={14} />New entry</button>
           {entries.length === 0 && !draft && <div className="tiny" style={{ padding: '0 4px' }}>No entries yet.</div>}
@@ -172,7 +172,7 @@ export function Journal() {
                   <input type="date" max={todayISO()} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} onChange={e => e.target.value && start(e.target.value)} /></label>
               </div>
               <div className="tiny" style={{ fontWeight: 600 }}>Need a starting point?</div>
-              {prompts.map(p => <button key={p} className="card-muted row small" style={{ width: 380, border: 0, gap: 10 }} onClick={() => start(todayISO(), p + ' ')}><PenLine size={13} />{p}</button>)}
+              {prompts.map(p => <button key={p} className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => start(todayISO(), p + ' ')}><PenLine size={13} />{p}</button>)}
             </div>
           ) : (
             <div className="stack" style={{ gap: 14 }}>
@@ -185,7 +185,7 @@ export function Journal() {
                 </div>
                 <button className="btn btn-primary btn-sm" onClick={save}>Save journal</button>
               </div>
-              <Seg style={{ width: 270 }} value={tab} onChange={setTab} options={[{ value: 'write', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><PenLine size={13} />Write</span> }, { value: 'pic', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><ImagePlus size={13} />Attach picture</span> }]} />
+              <Seg style={{ width: '100%', maxWidth: 270 }} value={tab} onChange={setTab} options={[{ value: 'write', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><PenLine size={13} />Write</span> }, { value: 'pic', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><ImagePlus size={13} />Attach picture</span> }]} />
               {tab === 'write'
                 ? <textarea value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} placeholder="Where are you today? What are you carrying?" style={{ minHeight: 200, background: '#f7f7f7', border: 0, borderRadius: 10, padding: 12, fontSize: 12, outline: 'none', resize: 'vertical' }} />
                 : <label className="stack" style={{ minHeight: 200, background: '#f7f7f7', borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><ImagePlus size={22} color="var(--sage)" /><span className="small muted">Click to attach a picture</span><input type="file" accept="image/*" hidden /></label>}
@@ -248,7 +248,7 @@ export function Insights() {
             <div className="h-lg">Patterns</div>
             <div className="small muted">{shown} of 7 Daily Check-in entries recorded.</div>
             <div className="row" style={{ gap: 6, marginTop: 14 }}>{Array.from({ length: 7 }).map((_, i) => <span key={i} style={{ width: 38, height: 6, borderRadius: 9, background: i < shown ? 'var(--sage)' : '#eef0ef' }} />)}</div>
-            <div className="between tiny muted" style={{ width: 290 }}><span>Day 1</span><span>Unlocks at day 7</span></div>
+            <div className="between tiny muted" style={{ width: '100%', maxWidth: 290 }}><span>Day 1</span><span>Unlocks at day 7</span></div>
             <div className="tiny" style={{ fontWeight: 500 }}>{count >= 7 && !unlocked ? 'Your first pattern is ready. Upgrade to Pathway to see it.' : 'Log at least 7 days of observation entries to unlock insights and trends . A few lines each day is plenty.'}</div>
             {count >= 7 && !unlocked
               ? <button className="btn btn-primary btn-sm" onClick={() => nav('/app/settings?tab=plans')}>See plans</button>

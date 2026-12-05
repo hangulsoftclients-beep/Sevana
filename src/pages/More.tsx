@@ -51,7 +51,7 @@ export function Seva() {
             <div className="stack" style={{ alignItems: 'center', margin: 'auto', gap: 12 }}>
               <img src={sevaFlower} alt="" width={150} className="blend" />
               <div className="h-sm" style={{ fontWeight: 500 }}>How Seva helps</div>
-              <div className="card-muted stack tiny muted" style={{ width: 400, alignItems: 'center', gap: 8, padding: 24 }}>
+              <div className="card-muted stack tiny muted" style={{ width: '100%', maxWidth: 400, alignItems: 'center', gap: 8, padding: 24 }}>
                 <span>Asks open questions about your experience.</span><span>Reflects back what you say.</span><span>Offers one small next step, a choice and not a demand.</span>
               </div>
             </div>
@@ -183,8 +183,8 @@ export function Timeline() {
             <img src={timelineArt} alt="" width={200} className="blend" />
             <div className="h-lg">Start timeline</div>
             <p className="small muted" style={{ maxWidth: 340 }}>The Timeline helps you capture key moments, track progress, and see how your journey evolves over time.</p>
-            <button className="card-muted row small" style={{ width: 380, border: 0, gap: 10 }} onClick={() => setAdding('health')}><HeartPulse size={14} />Add a health event</button>
-            <button className="card-muted row small" style={{ width: 380, border: 0, gap: 10 }} onClick={() => setAdding('life')}><Flag size={14} />Add a life event</button>
+            <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('health')}><HeartPulse size={14} />Add a health event</button>
+            <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('life')}><Flag size={14} />Add a life event</button>
             <div className="tiny" style={{ fontWeight: 500 }}>Your timeline appears here once you add a moment.</div>
           </div>
         ) : (
@@ -287,7 +287,7 @@ export function Share() {
   const week = recentCheckins(state, 30)
   return (
     <>{head}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
         <div className="card stack" style={{ gap: 14 }}>
           <div className="h-md">Build your summary</div>
           <div className="field"><label className="label">Time range</label>

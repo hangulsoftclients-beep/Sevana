@@ -449,7 +449,7 @@ export function LifeStep() {
     <div className="ob">
       <div className="stack" style={{ gap: 12, maxWidth: 1360, margin: '0 auto' }}>
         <StepHeader step={2} title="Add your life journey" sub="Share the events that shaped you. For each chapter, tell us what life was like, what you enjoyed, and what was hard. Optional, and you can come back anytime." />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 12, alignItems: 'start' }}>
+        <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 12, alignItems: 'start' }}>
           <div className="stack" style={{ gap: 12 }}>
             <Section icon={<Activity size={14} />} title="Life chapters" sub="Early years, school years, coming of age, and lately."
               right={<button className="icon-btn" onClick={() => setOpen({ ...open, chapters: !open.chapters })}>{open.chapters ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>}>
@@ -554,7 +554,7 @@ export function HealthStep() {
     <div className="ob">
       <div className="stack" style={{ gap: 12, maxWidth: 1360, margin: '0 auto' }}>
         <StepHeader step={3} title="Add your Health Journey" sub="Add the health moments you remember, like when changes began, a diagnosis, or a hospital stay. Rough dates are fine. This step is optional." />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 12, alignItems: 'start' }}>
+        <div className="rg" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 12, alignItems: 'start' }}>
           <div className="stack" style={{ gap: 12 }}>
             <Section icon={<Activity size={14} />} title="Add a Timeline" sub="A moment in the health story. Add as little or as much as you like.">
               <TimelineForm kind="health" onAdd={e => update(s => ({ ...s, timeline: [...s.timeline, e] }))} />

@@ -235,7 +235,7 @@ export function CreateAccount() {
         <h1 style={{ fontSize: 36, fontWeight: 600 }}>Create account</h1>
         <p className="muted" style={{ fontSize: 15 }}>Create your Sevana account by choosing the role that best describes you.</p>
       </div>
-      <div style={{ maxWidth: 1200, margin: '0 auto', background: '#eef2f0', borderRadius: 24, padding: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="rg" style={{ maxWidth: 1200, margin: '0 auto', background: '#eef2f0', borderRadius: 24, padding: 16, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
         {roles.map(r => {
           const on = role === r.id
           return (
