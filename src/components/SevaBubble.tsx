@@ -3,21 +3,21 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Send, X, Maximize2, ArrowRight } from 'lucide-react'
 import seva from '../assets/illustrations/seva.png'
 import { useStore } from '../store'
-import { askSeva, pageTips } from '../lib/seva'
+import { pageTips } from '../lib/seva'
+import { useSeva } from '../lib/useSeva'
 
 const HIDDEN = ['/signup', '/verify', '/login', '/forgot-password', '/reset-code', '/new-password', '/create-account', '/care-partner', '/app/seva']
 
 export function SevaBubble() {
-  const { state, update } = useStore()
+  const { state } = useStore()
   const { pathname } = useLocation()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   const [teaser, setTeaser] = useState(false)
   const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [partial, setPartial] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const { title, tips } = pageTips(pathname, state)
+  const { messages, send: sendMsg, busy, partial } = useSeva(pathname)
 
   // Show a short hint when the page changes or your data gives Seva something new to say.
   const lead = tips[0]?.text ?? ''
@@ -31,20 +31,12 @@ export function SevaBubble() {
     return () => { clearTimeout(show); clearTimeout(hide) }
   }, [pathname, lead])
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, open, busy, partial])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages.length, open, busy, partial])
 
   if (!state.signedIn || HIDDEN.some(h => pathname === h || pathname.startsWith(h + '/'))) return null
 
-  const send = async (text: string) => {
-    if (!text.trim() || busy) return
-    const history = [...state.sevaChat, { from: 'me' as const, text }]
-    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }] }))
-    setMsg(''); setBusy(true)
-    const reply = await askSeva(history, pathname, state, setPartial)
-    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'seva', text: reply }] }))
-    setBusy(false); setPartial('')
-  }
-  const recent = state.sevaChat.slice(-12)
+  const send = (text: string) => { if (!text.trim() || busy) return; setMsg(''); void sendMsg(text) }
+  const recent = messages.slice(-12)
 
   return (
     <div className="seva-fab">

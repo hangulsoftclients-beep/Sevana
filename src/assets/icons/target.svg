@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.1538" height="16.1538" viewBox="0 0 16.1538 16.1538" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="target-05">
+<g id="Icon">
+<use xlink:href="#stroke0_0_671" stroke="#8A8D98"/>
+<use xlink:href="#stroke0_0_671" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_671" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_671" stroke="black" stroke-opacity="0.2"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_671" d="M14.8077 8.07692C14.8077 11.7942 11.7942 14.8077 8.07692 14.8077C4.35962 14.8077 1.34615 11.7942 1.34615 8.07692C1.34615 4.35962 4.35962 1.34615 8.07692 1.34615C11.7942 1.34615 14.8077 4.35962 14.8077 8.07692ZM12.1154 8.07692C12.1154 10.3073 10.3073 12.1154 8.07692 12.1154C5.84654 12.1154 4.03846 10.3073 4.03846 8.07692C4.03846 5.84654 5.84654 4.03846 8.07692 4.03846C10.3073 4.03846 12.1154 5.84654 12.1154 8.07692ZM9.42308 8.07692C9.42308 8.82038 8.82038 9.42308 8.07692 9.42308C7.33346 9.42308 6.73077 8.82038 6.73077 8.07692C6.73077 7.33346 7.33346 6.73077 8.07692 6.73077C8.82038 6.73077 9.42308 7.33346 9.42308 8.07692Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</defs>
+</svg>

@@ -1,0 +1,36 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.1538" height="16.1538" viewBox="0 0 16.1538 16.1538" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="note">
+<g id="Vector">
+<use xlink:href="#stroke0_0_552" stroke="#8A8D98"/>
+<use xlink:href="#stroke0_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_552" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_2">
+<use xlink:href="#stroke1_0_552" stroke="#8A8D98"/>
+<use xlink:href="#stroke1_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_552" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_3">
+<use xlink:href="#stroke2_0_552" stroke="#8A8D98"/>
+<use xlink:href="#stroke2_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_552" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_4">
+<use xlink:href="#stroke3_0_552" stroke="#8A8D98"/>
+<use xlink:href="#stroke3_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke3_0_552" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke3_0_552" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_5" opacity="0">
+</g>
+</g>
+<defs>
+<path id="stroke0_0_552" d="M13.4615 5.55289V12.1154C13.4615 14.1346 12.2567 14.8077 10.7692 14.8077H5.38462C3.89712 14.8077 2.69231 14.1346 2.69231 12.1154V5.55289C2.69231 3.36538 3.89712 2.86058 5.38462 2.86058C5.38462 3.27788 5.55287 3.65481 5.82883 3.93077C6.10479 4.20673 6.48173 4.375 6.89904 4.375H9.25481C10.0894 4.375 10.7692 3.69519 10.7692 2.86058C12.2567 2.86058 13.4615 3.36538 13.4615 5.55289Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke1_0_552" d="M10.7692 2.86058C10.7692 3.69519 10.0894 4.375 9.25481 4.375H6.89904C6.48173 4.375 6.10479 4.20673 5.82883 3.93077C5.55287 3.65481 5.38462 3.27788 5.38462 2.86058C5.38462 2.02596 6.06442 1.34615 6.89904 1.34615H9.25481C9.67212 1.34615 10.0491 1.51443 10.325 1.79039C10.601 2.06635 10.7692 2.44327 10.7692 2.86058Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke2_0_552" d="M5.38462 8.75H8.07692" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke3_0_552" d="M5.38462 11.4423H10.7692" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</defs>
+</svg>

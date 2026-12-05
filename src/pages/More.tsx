@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Send, Mic, Target, Plus, Pencil, Trash2, HeartPulse, Flag, Search, Cross, Smile, Stethoscope, Pill, Droplet, House, ShieldPlus,
+  Plus, Pencil, Trash2, HeartPulse, Flag, Search, Cross, Smile, Stethoscope, Pill, Droplet, House, ShieldPlus,
   CreditCard, Download, Lock, Clock,
 } from 'lucide-react'
-import sevaFlower from '../assets/illustrations/seva-flower.png'
 import timelineArt from '../assets/illustrations/timeline.png'
 import communityArt from '../assets/illustrations/community.png'
 import shareArt from '../assets/illustrations/share.png'
@@ -12,61 +11,8 @@ import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { EventModal } from './Onboarding'
-import { askSeva } from '../lib/seva'
 import { emailEnabled, updatePassword } from '../lib/auth'
 import { initials, isUnlocked, recentCheckins, uid, useStore, type Appointment, type CarePerson } from '../store'
-
-/* ---------- Talk with Seva ---------- */
-
-export function Seva() {
-  const { state, update } = useStore()
-  const [params] = useSearchParams()
-  const [msg, setMsg] = useState('')
-  const end = useRef<HTMLDivElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [partial, setPartial] = useState('')
-  const send = async (text: string) => {
-    if (!text.trim() || busy) return
-    const history = [...state.sevaChat, { from: 'me' as const, text }]
-    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }] }))
-    setMsg(''); setBusy(true)
-    const reply = await askSeva(history, '/app/seva', state, setPartial)
-    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'seva', text: reply }] }))
-    setBusy(false); setPartial('')
-  }
-  useEffect(() => { if (params.get('prompt') === 'week' && state.sevaChat.length === 0) send('Can we reflect on my week?') // eslint-disable-line
-  }, [])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, busy, partial])
-  return (
-    <>
-      <PageHead title="Ask Seva" sub="A supportive space to ask questions, reflect on your experiences, and find helpful guidance." />
-      <div className="small" style={{ background: '#fdf0cf', borderRadius: 12, padding: '10px 14px', fontSize: 11 }}>Disclaimer : Seva is an AI guide, not a clinician. It can make mistakes and doesn't give medical advice.</div>
-      <div className="card stack grow" style={{ minHeight: 520 }}>
-        <div className="grow stack" style={{ gap: 10, overflowY: 'auto', padding: 8 }}>
-          {state.sevaChat.length === 0 ? (
-            <div className="stack" style={{ alignItems: 'center', margin: 'auto', gap: 12 }}>
-              <img src={sevaFlower} alt="" width={150} />
-              <div className="h-sm" style={{ fontWeight: 500 }}>How Seva helps</div>
-              <div className="card-muted stack tiny muted" style={{ width: '100%', maxWidth: 400, alignItems: 'center', gap: 8, padding: 24 }}>
-                <span>Asks open questions about your experience.</span><span>Reflects back what you say.</span><span>Offers one small next step, a choice and not a demand.</span>
-              </div>
-            </div>
-          ) : state.sevaChat.map((m, i) => (
-            <div key={i} style={{ alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: '70%', background: m.from === 'me' ? 'var(--sage)' : '#f4f5f5', color: m.from === 'me' ? '#fff' : 'var(--ink)', padding: '10px 14px', borderRadius: 16, fontSize: 13 }}>{m.text}</div>
-          ))}
-          {busy && (partial ? <div style={{ alignSelf: 'flex-start', maxWidth: '70%', background: '#f4f5f5', color: 'var(--ink)', padding: '10px 14px', borderRadius: 16, fontSize: 13 }}>{partial}</div> : <div className="seva-msg seva typing"><span /><span /><span /></div>)}
-          <div ref={end} />
-        </div>
-        <form className="row" style={{ gap: 10 }} onSubmit={e => { e.preventDefault(); send(msg) }}>
-          <input className="input" style={{ background: '#f6f7f7', border: 0, height: 40 }} placeholder="Type your message ..." value={msg} onChange={e => setMsg(e.target.value)} />
-          <button type="button" className="icon-btn" title="Goals"><Target size={17} /></button>
-          <button type="button" className="icon-btn" title="Voice"><Mic size={17} /></button>
-          <button type="submit" className="icon-btn" style={{ background: 'var(--sage)', color: '#fff', width: 40, height: 40 }}><Send size={16} /></button>
-        </form>
-      </div>
-    </>
-  )
-}
 
 /* ---------- Care ---------- */
 

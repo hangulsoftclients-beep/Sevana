@@ -55,6 +55,9 @@ export type TimelineEvent = { id: string; kind: 'health' | 'life'; type: string;
 export type CarePerson = { id: string; name: string; role: string; startDate: string; past?: boolean }
 export type Appointment = { id: string; title: string; provider: string; when: string; location: string; notes: string }
 
+/** One chat message. `chat` groups messages into conversations, `at` is an ISO time. */
+export type SevaMsg = { from: 'me' | 'seva'; text: string; at?: string; chat?: string }
+
 export type CustomItem = { name: string; type: 'yesno' | 'options'; options: string[] }
 export type Prefs = {
   customItems: CustomItem[]
@@ -76,7 +79,9 @@ export type State = {
   timeline: TimelineEvent[]
   careTeam: CarePerson[]
   appointments: Appointment[]
-  sevaChat: { from: 'me' | 'seva'; text: string }[]
+  sevaChat: SevaMsg[]
+  /** The conversation open in Talk with Seva ('' until the first message of a new chat). */
+  sevaChatId: string
   prefs: Prefs
 }
 
@@ -100,6 +105,7 @@ export const initialState: State = {
   careTeam: [],
   appointments: [],
   sevaChat: [],
+  sevaChatId: '',
   prefs: defaultPrefs,
 }
 

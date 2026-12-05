@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.1538" height="16.1538" viewBox="0 0 16.1538 16.1538" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="bar-chart-square-01">
+<g id="Icon">
+<use xlink:href="#stroke0_0_613" stroke="#8A8D98"/>
+<use xlink:href="#stroke0_0_613" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_613" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_613" stroke="black" stroke-opacity="0.2"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_613" d="M5.38462 8.75V11.4423M10.7692 7.40385V11.4423M8.07692 4.71154V11.4423M5.25 14.1346H10.9038C12.0347 14.1346 12.6002 14.1346 13.0321 13.9145C13.412 13.7209 13.7209 13.412 13.9145 13.0321C14.1346 12.6002 14.1346 12.0347 14.1346 10.9038V5.25C14.1346 4.11913 14.1346 3.55369 13.9145 3.12175C13.7209 2.74181 13.412 2.4329 13.0321 2.23931C12.6002 2.01923 12.0347 2.01923 10.9038 2.01923H5.25C4.11913 2.01923 3.55369 2.01923 3.12175 2.23931C2.74181 2.4329 2.4329 2.74181 2.23931 3.12175C2.01923 3.55369 2.01923 4.11912 2.01923 5.25V10.9038C2.01923 12.0347 2.01923 12.6002 2.23931 13.0321C2.4329 13.412 2.74181 13.7209 3.12175 13.9145C3.55369 14.1346 4.11912 14.1346 5.25 14.1346Z" stroke-width="1.34615" stroke-linecap="round" stroke-linejoin="round"/>
+</defs>
+</svg>

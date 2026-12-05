@@ -87,6 +87,7 @@ create table if not exists public.seva_messages (
 );
 
 -- If a table already existed with fewer columns (an earlier run or a starter template), add what is missing.
+alter table public.seva_messages add column if not exists chat_id text;
 alter table public.profiles
   add column if not exists name text not null default '',
   add column if not exists role text not null default 'survivor',

@@ -1,0 +1,50 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.1538" height="16.1538" viewBox="0 0 16.1538 16.1538" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="share">
+<g id="Vector">
+<use xlink:href="#stroke0_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke0_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_2">
+<use xlink:href="#stroke1_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke1_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_3">
+<use xlink:href="#stroke2_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke2_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_4">
+<use xlink:href="#stroke3_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke3_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke3_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke3_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_5">
+<use xlink:href="#stroke4_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke4_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke4_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke4_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_6">
+<use xlink:href="#stroke5_0_725" stroke="#8A8D98"/>
+<use xlink:href="#stroke5_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke5_0_725" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke5_0_725" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_7" opacity="0">
+</g>
+</g>
+<defs>
+<path id="stroke0_0_725" d="M11.4154 4.15288C12.7615 5.08846 13.6904 6.57596 13.8788 8.29231" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke1_0_725" d="M2.34904 8.32596C2.52404 6.61635 3.43942 5.12885 4.77212 4.18654" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke2_0_725" d="M5.5125 14.0942C6.29327 14.4913 7.18173 14.7135 8.11731 14.7135C9.01923 14.7135 9.86731 14.5115 10.6279 14.1413" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke3_0_725" d="M9.98846 3.31154C9.98846 4.34495 9.15072 5.18269 8.11731 5.18269C7.0839 5.18269 6.24615 4.34495 6.24615 3.31154C6.24615 2.27813 7.0839 1.44038 8.11731 1.44038C9.15072 1.44038 9.98846 2.27813 9.98846 3.31154Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke4_0_725" d="M5.12212 11.5365C5.12212 12.5699 4.28437 13.4077 3.25096 13.4077C2.21755 13.4077 1.37981 12.5699 1.37981 11.5365C1.37981 10.5031 2.21755 9.66539 3.25096 9.66539C4.28437 9.66539 5.12212 10.5031 5.12212 11.5365Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke5_0_725" d="M14.774 11.5365C14.774 12.5699 13.9363 13.4077 12.9029 13.4077C11.8695 13.4077 11.0317 12.5699 11.0317 11.5365C11.0317 10.5031 11.8695 9.66539 12.9029 9.66539C13.9363 9.66539 14.774 10.5031 14.774 11.5365Z" stroke-width="1.00962" stroke-linecap="round" stroke-linejoin="round"/>
+</defs>
+</svg>

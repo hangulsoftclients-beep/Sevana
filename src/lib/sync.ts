@@ -42,7 +42,7 @@ export async function pull(): Promise<Partial<State> | null> {
   const [profile, checkins, chat, ...lists] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).single(),
     supabase.from('checkins').select('*'),
-    supabase.from('seva_messages').select('sender, body, created_at').order('created_at', { ascending: false }).limit(200),
+    supabase.from('seva_messages').select('sender, body, created_at, chat_id').order('created_at', { ascending: false }).limit(500),
     ...Object.keys(tables).map(t => supabase!.from(t).select('*').order('created_at')),
   ])
   const out: Partial<State> = {}
@@ -55,7 +55,7 @@ export async function pull(): Promise<Partial<State> | null> {
     if (Object.keys(details).length) out.profile = details as unknown as State['profile']
     out.prefs = { ...defaultPrefs, ...((prefs as Partial<State['prefs']>) ?? {}) }
   }
-  if (chat.data) out.sevaChat = chat.data.reverse().map(m => ({ from: m.sender === 'me' ? 'me' : 'seva', text: m.body as string }))
+  if (chat.data) out.sevaChat = chat.data.reverse().map(m => ({ from: m.sender === 'me' ? 'me' : 'seva', text: m.body as string, at: m.created_at as string, chat: (m.chat_id as string | null) ?? undefined }))
   out.checkins = Object.fromEntries((checkins.data ?? []).map(r => [r.date, { ...(r.data as CheckIn), date: r.date }]))
   Object.keys(tables).forEach((t, i) => {
     const name = t as keyof typeof tables
@@ -132,7 +132,7 @@ async function write(prev: State, next: State) {
   }
 
   if (next.sevaChat.length > prev.sevaChat.length) {
-    await step(async () => ok(await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text }))), 'seva_messages'))
+    await step(async () => ok(await sb.from('seva_messages').insert(next.sevaChat.slice(prev.sevaChat.length).map(m => ({ user_id: user.id, sender: m.from, body: m.text, chat_id: m.chat ?? null, ...(m.at ? { created_at: m.at } : {}) }))), 'seva_messages'))
   }
   if (errors.length) throw errors[0]
 }

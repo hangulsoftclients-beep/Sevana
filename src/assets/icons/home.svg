@@ -1,0 +1,27 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16.1538" height="16.1538" viewBox="0 0 16.1538 16.1538" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="home-2">
+<g id="Vector">
+<use xlink:href="#stroke0_0_705" stroke="#8A8D98"/>
+<use xlink:href="#stroke0_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke0_0_705" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_2">
+<use xlink:href="#stroke1_0_705" stroke="#8A8D98"/>
+<use xlink:href="#stroke1_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke1_0_705" stroke="black" stroke-opacity="0.2"/>
+</g>
+<g id="Vector_3" opacity="0">
+<use xlink:href="#stroke2_0_705" stroke="#8A8D98"/>
+<use xlink:href="#stroke2_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_705" stroke="black" stroke-opacity="0.2"/>
+<use xlink:href="#stroke2_0_705" stroke="black" stroke-opacity="0.2"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_705" d="M6.07115 1.91154L2.44327 4.73846C1.8375 5.20962 1.34615 6.2125 1.34615 6.97308V11.9606C1.34615 13.5221 2.61827 14.801 4.17981 14.801H11.974C13.5356 14.801 14.8077 13.5221 14.8077 11.9673V7.06731C14.8077 6.25288 14.2625 5.20962 13.5962 4.74519L9.43654 1.83077C8.49423 1.17115 6.97981 1.20481 6.07115 1.91154Z" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke1_0_705" d="M8.07692 12.1087V10.0894" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="stroke2_0_705" d="M0.625 0.625H15.5288V15.5288H0.625V0.625Z" stroke-width="1.25"/>
+</defs>
+</svg>
