@@ -64,7 +64,7 @@ export function Upgrade({ art, feature }: { art: string; feature: string }) {
   return (
     <div className="card grow" style={{ display: 'grid', placeItems: 'center', minHeight: 520 }}>
       <div className="stack" style={{ alignItems: 'center', gap: 14, textAlign: 'center' }}>
-        <img src={art} alt="" width={160} className="blend" />
+        <img src={art} alt="" width={160} />
         <div style={{ fontSize: 20, fontWeight: 600 }}>Upgrade your plan to unlock {feature}.</div>
         <button className="btn btn-primary btn-sm" onClick={() => nav('/app/settings?tab=plans')}>Upgrade plan</button>
       </div>

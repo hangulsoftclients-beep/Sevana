@@ -38,7 +38,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
 img { display: block; }
-.blend { mix-blend-mode: multiply; }
 
 /* ---------- Buttons ---------- */
 .btn {

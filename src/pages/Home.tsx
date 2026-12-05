@@ -39,7 +39,7 @@ function SevaCard({ firstDay }: { firstDay: boolean }) {
   if (firstDay) {
     return (
       <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', gap: 8, padding: 18 }}>
-        <img src={seva} alt="Seva" width={104} className="blend" style={{ borderRadius: 999 }} />
+        <img src={seva} alt="Seva" width={104} style={{ borderRadius: 999 }} />
         <div className="h-lg">Hi I’m Seva</div>
         <p className="muted" style={{ fontSize: 12, lineHeight: 1.7 }}>I’m here to help you get the most out of Sēvana. I can help you use the app, review tracked information, spot patterns, and prepare for doctor visits, but I can’t diagnose or provide therapy.</p>
         <button className="btn btn-primary btn-block" style={{ marginTop: 6 }} onClick={() => nav('/app/seva')}>watch how Seva can help you</button>
@@ -48,7 +48,7 @@ function SevaCard({ firstDay }: { firstDay: boolean }) {
   }
   return (
     <div className="stack" style={{ background: 'rgba(255,255,255,.75)', borderRadius: 16, padding: 14, gap: 10, alignItems: 'center' }}>
-      <img src={seva} alt="Seva" width={100} className="blend" style={{ borderRadius: 999 }} />
+      <img src={seva} alt="Seva" width={100} style={{ borderRadius: 999 }} />
       <div className="card" style={{ textAlign: 'center', width: '100%', fontSize: 12 }}>
         <div style={{ fontWeight: 500 }}>Hi I’m Seva</div>
         <div>Want to go through your week, or talk to seva?</div>

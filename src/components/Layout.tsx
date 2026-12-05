@@ -41,7 +41,7 @@ export function Sidebar() {
   const name = state.account?.name || 'Alex Williams'
   return (
     <aside className="sidebar">
-      <div className="brand"><img src={logo} alt="Sevana" height={30} className="blend" /></div>
+      <div className="brand"><img src={logo} alt="Sevana" height={30} /></div>
       <nav>
         {groups.map((g, i) => (
           <div key={i} className="stack" style={{ gap: 2 }}>

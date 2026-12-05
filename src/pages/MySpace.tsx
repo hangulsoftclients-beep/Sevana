@@ -64,7 +64,7 @@ export function Goals() {
           {tab === 'active' && <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-end' }} disabled={active.length >= 5} onClick={openNew}><Plus size={14} />New goal</button>}
           {list.length === 0 ? (
             <div className="stack" style={{ alignItems: 'center', textAlign: 'center', gap: 8, margin: 'auto', maxWidth: 520 }}>
-              <img src={goalsArt} alt="" width={200} className="blend" />
+              <img src={goalsArt} alt="" width={200} />
               <div className="h-md">{tab === 'active' ? 'Start with one goal' : 'Nothing here yet'}</div>
               <p className="small muted">{tab === 'active' ? 'These are yours: rest, recovery, showing up for treatment, finding an hour of quiet. Not values, and not a scorecard for someone else. You can keep up to five active.' : 'Goals you mark done or pause appear here.'}</p>
             </div>
@@ -163,7 +163,7 @@ export function Journal() {
         <div className="card" style={{ padding: 18 }}>
           {!draft ? (
             <div className="stack" style={{ alignItems: 'center', textAlign: 'center', gap: 8, maxWidth: 520, margin: '80px auto 0' }}>
-              <img src={journalArt} alt="" width={210} className="blend" />
+              <img src={journalArt} alt="" width={210} />
               <div className="h-lg">Your journal</div>
               <p className="small muted">A place entirely yours. Write where you are, what you’re carrying, what you want. No wrong way to show up.</p>
               <div className="row" style={{ margin: '14px 0 20px' }}>

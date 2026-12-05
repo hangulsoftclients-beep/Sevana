@@ -145,7 +145,7 @@ export function BasicsStep() {
       <div className="ob-split">
         <div className="ob-art">
           <h2>Understanding you is the first step</h2>
-          <img src={signupArt} alt="" className="blend" style={{ width: '100%', maxWidth: 460 }} />
+          <img src={signupArt} alt="" style={{ width: '100%', maxWidth: 460 }} />
           <p>Every wellness journey is different. Share a little about yourself and how you've been feeling so we can better understand your needs and create a more personalized experience.</p>
         </div>
         <div className="stack" style={{ gap: 12 }}>
@@ -343,7 +343,7 @@ export function CareCircleStep() {
       <div className="ob-split">
         <div className="ob-art">
           <h2>Build your support circle</h2>
-          <img src={circleArt} alt="" className="blend" style={{ width: '100%', maxWidth: 460 }} />
+          <img src={circleArt} alt="" style={{ width: '100%', maxWidth: 460 }} />
           <p style={{ fontSize: 14 }}>You don’t have to do this alone. Add the people who help.</p>
         </div>
         <div className="stack" style={{ gap: 12 }}>

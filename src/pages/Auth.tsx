@@ -21,11 +21,11 @@ function AuthFrame({ art, heading, caption, children, back }: { art: string; hea
       {back && <button className="btn btn-outline btn-sm" style={{ position: 'absolute', top: 20, left: 20 }} onClick={() => nav(back)}><ArrowLeft size={14} />Back</button>}
       <div className="auth-art">
         {heading && <h2>{heading}</h2>}
-        <img src={art} alt="" style={{ width: '100%', maxWidth: 560 }} className="blend" />
+        <img src={art} alt="" style={{ width: '100%', maxWidth: 560 }} />
         {caption && <p>{caption}</p>}
       </div>
       <div className="auth-form">
-        <img src={logo} alt="Sevana" height={38} style={{ margin: '0 auto' }} className="blend" />
+        <img src={logo} alt="Sevana" height={38} style={{ margin: '0 auto' }} />
         {children}
       </div>
     </div>
@@ -278,7 +278,7 @@ export function CreateAccount() {
   const [role, setRole] = useState('self')
   return (
     <div style={{ minHeight: '100vh', background: 'var(--page)', padding: '28px 32px', position: 'relative' }}>
-      <img src={logoMark} alt="Sevana" width={52} className="blend" style={{ position: 'absolute', left: 32, top: 28 }} />
+      <img src={logoMark} alt="Sevana" width={52} style={{ position: 'absolute', left: 32, top: 28 }} />
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <h1 style={{ fontSize: 36, fontWeight: 600 }}>Create account</h1>
         <p className="muted" style={{ fontSize: 15 }}>Create your Sevana account by choosing the role that best describes you.</p>
@@ -292,7 +292,7 @@ export function CreateAccount() {
               <span style={{ position: 'absolute', right: 18, top: 18, width: 30, height: 30, borderRadius: 99, border: '1.5px solid ' + (on ? 'var(--sage)' : 'var(--line)'), display: 'grid', placeItems: 'center' }}>
                 {on && <span style={{ width: 22, height: 22, borderRadius: 99, background: 'var(--sage)' }} />}
               </span>
-              <img src={r.art} alt="" className="blend" style={{ width: '100%', maxWidth: 420, margin: '0 auto 16px' }} />
+              <img src={r.art} alt="" style={{ width: '100%', maxWidth: 420, margin: '0 auto 16px' }} />
               <div style={{ fontSize: 22, fontWeight: 600 }}>{r.title}</div>
               <div className="small muted" style={{ fontWeight: 500, marginBottom: 10 }}>{r.sub}</div>
               {r.points.map(p => <div key={p} className="row small" style={{ marginBottom: 8, fontWeight: 500 }}><Check size={13} color="var(--ink-2)" />{p}</div>)}
@@ -310,7 +310,7 @@ export function CarePartnerSoon() {
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--page)' }}>
       <div className="card stack" style={{ alignItems: 'center', gap: 12, padding: 40, textAlign: 'center', maxWidth: 420 }}>
-        <img src={rolePartner} alt="" width={240} className="blend" />
+        <img src={rolePartner} alt="" width={240} />
         <div className="h-lg">Care partner is coming next</div>
         <p className="small muted">This preview covers the Survivor role. The care partner experience is built in a later step.</p>
         <Link to="/create-account" className="btn btn-primary">Back</Link>

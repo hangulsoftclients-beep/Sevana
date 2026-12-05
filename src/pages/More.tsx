@@ -50,7 +50,7 @@ export function Seva() {
         <div className="grow stack" style={{ gap: 10, overflowY: 'auto', padding: 8 }}>
           {state.sevaChat.length === 0 ? (
             <div className="stack" style={{ alignItems: 'center', margin: 'auto', gap: 12 }}>
-              <img src={sevaFlower} alt="" width={150} className="blend" />
+              <img src={sevaFlower} alt="" width={150} />
               <div className="h-sm" style={{ fontWeight: 500 }}>How Seva helps</div>
               <div className="card-muted stack tiny muted" style={{ width: '100%', maxWidth: 400, alignItems: 'center', gap: 8, padding: 24 }}>
                 <span>Asks open questions about your experience.</span><span>Reflects back what you say.</span><span>Offers one small next step, a choice and not a demand.</span>
@@ -181,7 +181,7 @@ export function Timeline() {
         <div className="between"><div className="h-md">Life &amp; Health</div><button className="btn btn-primary btn-sm" onClick={() => setChoose(true)}><Plus size={13} />Add a moment</button></div>
         {events.length === 0 ? (
           <div className="stack" style={{ alignItems: 'center', margin: 'auto', gap: 10, textAlign: 'center' }}>
-            <img src={timelineArt} alt="" width={200} className="blend" />
+            <img src={timelineArt} alt="" width={200} />
             <div className="h-lg">Start timeline</div>
             <p className="small muted" style={{ maxWidth: 340 }}>The Timeline helps you capture key moments, track progress, and see how your journey evolves over time.</p>
             <button className="card-muted row small" style={{ width: '100%', maxWidth: 380, border: 0, gap: 10 }} onClick={() => setAdding('health')}><HeartPulse size={14} />Add a health event</button>
