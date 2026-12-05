@@ -1,31 +1,31 @@
 -- Sevana: Survivor role schema
+-- Safe to run more than once: it creates whatever is missing and keeps existing data.
 -- Every table is private to its owner through row level security (RLS).
 -- Care partner / loved one sharing rules come in a later migration.
 
 -- Profile: one row per user, created automatically on sign up.
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   name text not null default '',
   role text not null default 'survivor' check (role in ('survivor', 'care_partner', 'loved_one', 'collaborator', 'admin')),
   plan text not null default 'foundation' check (plan in ('foundation', 'pathway', 'bridge')),
   onboarded boolean not null default false,
-  details jsonb not null default '{}'::jsonb,       -- basics, diagnoses, symptoms, medicines, living, insurance
+  details jsonb not null default '{}'::jsonb,       -- basics, diagnoses, symptoms, medicines, living, insurance, app prefs
   life_chapters jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
-create table public.checkins (
+create table if not exists public.checkins (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   date date not null,
-  data jsonb not null default '{}'::jsonb,          -- mood, sleep, energy, medication, notable, notes
+  data jsonb not null default '{}'::jsonb,          -- mood, sleep, energy, medication, notable, notes, custom items
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (user_id, date)
+  updated_at timestamptz not null default now()
 );
 
-create table public.goals (
+create table if not exists public.goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   title text not null,
@@ -34,7 +34,7 @@ create table public.goals (
   created_at timestamptz not null default now()
 );
 
-create table public.journal_entries (
+create table if not exists public.journal_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   date date not null,
@@ -44,7 +44,7 @@ create table public.journal_entries (
   updated_at timestamptz not null default now()
 );
 
-create table public.timeline_events (
+create table if not exists public.timeline_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   kind text not null check (kind in ('health', 'life')),
@@ -57,7 +57,7 @@ create table public.timeline_events (
   created_at timestamptz not null default now()
 );
 
-create table public.care_team (
+create table if not exists public.care_team (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   name text not null,
@@ -67,7 +67,7 @@ create table public.care_team (
   created_at timestamptz not null default now()
 );
 
-create table public.appointments (
+create table if not exists public.appointments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   title text not null,
@@ -78,7 +78,7 @@ create table public.appointments (
   created_at timestamptz not null default now()
 );
 
-create table public.seva_messages (
+create table if not exists public.seva_messages (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   sender text not null check (sender in ('me', 'seva')),
@@ -86,17 +86,40 @@ create table public.seva_messages (
   created_at timestamptz not null default now()
 );
 
+-- If a table already existed with fewer columns (an earlier run or a starter template), add what is missing.
+alter table public.profiles
+  add column if not exists name text not null default '',
+  add column if not exists role text not null default 'survivor',
+  add column if not exists plan text not null default 'foundation',
+  add column if not exists onboarded boolean not null default false,
+  add column if not exists details jsonb not null default '{}'::jsonb,
+  add column if not exists life_chapters jsonb not null default '{}'::jsonb,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.checkins
+  add column if not exists data jsonb not null default '{}'::jsonb,
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.journal_entries
+  add column if not exists goal_marks jsonb not null default '{}'::jsonb,
+  add column if not exists updated_at timestamptz not null default now();
+
+-- One check-in per user per day (the app saves check-ins by user and date).
+create unique index if not exists checkins_user_id_date_key on public.checkins (user_id, date);
+
 -- Indexes for the per-user lookups the app makes.
-create index on public.checkins (user_id, date desc);
-create index on public.goals (user_id);
-create index on public.journal_entries (user_id, date desc);
-create index on public.timeline_events (user_id);
-create index on public.care_team (user_id);
-create index on public.appointments (user_id);
-create index on public.seva_messages (user_id, created_at);
+create index if not exists checkins_user_date_idx on public.checkins (user_id, date desc);
+create index if not exists goals_user_idx on public.goals (user_id);
+create index if not exists journal_entries_user_date_idx on public.journal_entries (user_id, date desc);
+create index if not exists timeline_events_user_idx on public.timeline_events (user_id);
+create index if not exists care_team_user_idx on public.care_team (user_id);
+create index if not exists appointments_user_idx on public.appointments (user_id);
+create index if not exists seva_messages_user_idx on public.seva_messages (user_id, created_at);
 
 -- Row level security: users can only see and change their own rows.
 alter table public.profiles enable row level security;
+drop policy if exists "Own profile: read" on public.profiles;
+drop policy if exists "Own profile: update" on public.profiles;
 create policy "Own profile: read" on public.profiles for select using (id = auth.uid());
 create policy "Own profile: update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 
@@ -105,6 +128,10 @@ declare t text;
 begin
   foreach t in array array['checkins', 'goals', 'journal_entries', 'timeline_events', 'care_team', 'appointments', 'seva_messages'] loop
     execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "Own rows: read" on public.%I', t);
+    execute format('drop policy if exists "Own rows: insert" on public.%I', t);
+    execute format('drop policy if exists "Own rows: update" on public.%I', t);
+    execute format('drop policy if exists "Own rows: delete" on public.%I', t);
     execute format('create policy "Own rows: read" on public.%I for select using (user_id = auth.uid())', t);
     execute format('create policy "Own rows: insert" on public.%I for insert with check (user_id = auth.uid())', t);
     execute format('create policy "Own rows: update" on public.%I for update using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
@@ -119,24 +146,31 @@ revoke update on public.profiles from anon, authenticated;
 grant update (name, plan, onboarded, details, life_chapters) on public.profiles to authenticated;
 
 -- Create the profile row when someone signs up.
-create function public.handle_new_user()
+create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = ''
 as $$
 begin
   insert into public.profiles (id, name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'name', ''));
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'name', ''))
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Profiles for anyone who signed up before this script ran.
+insert into public.profiles (id, name)
+select u.id, coalesce(u.raw_user_meta_data ->> 'name', '') from auth.users u
+on conflict (id) do nothing;
+
 -- Keep updated_at fresh.
-create function public.touch_updated_at()
+create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -147,6 +181,9 @@ begin
 end;
 $$;
 
+drop trigger if exists profiles_touch on public.profiles;
+drop trigger if exists checkins_touch on public.checkins;
+drop trigger if exists journal_touch on public.journal_entries;
 create trigger profiles_touch before update on public.profiles for each row execute function public.touch_updated_at();
 create trigger checkins_touch before update on public.checkins for each row execute function public.touch_updated_at();
 create trigger journal_touch before update on public.journal_entries for each row execute function public.touch_updated_at();
