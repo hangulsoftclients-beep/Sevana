@@ -1,3 +1,4 @@
+import { SevaBubble } from './components/SevaBubble'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { AppLayout } from './components/Layout'
@@ -19,6 +20,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export default function App() {
   const { state } = useStore()
   return (
+    <>
+    <SevaBubble />
     <Routes>
       <Route path="/" element={<Navigate to={state.onboarded && state.signedIn ? '/app' : '/signup'} replace />} />
       <Route path="/signup" element={<Signup />} />
@@ -51,5 +54,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

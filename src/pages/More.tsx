@@ -12,36 +12,30 @@ import { PageHead } from '../components/Layout'
 import { PlanCards } from '../components/PlanCards'
 import { Modal, PasswordInput, Seg, Upgrade, useToast } from '../components/ui'
 import { EventModal } from './Onboarding'
+import { askSeva } from '../lib/seva'
 import { emailEnabled, updatePassword } from '../lib/auth'
 import { initials, isUnlocked, recentCheckins, uid, useStore, type Appointment, type CarePerson } from '../store'
 
 /* ---------- Talk with Seva ---------- */
-
-function sevaReply(text: string, weekCount: number): string {
-  const t = text.toLowerCase()
-  if (/(suicid|kill myself|end it|hurt myself|self.?harm)/.test(t))
-    return 'I’m really glad you told me. You deserve support right now from a person. Please call or text 988 (US), or call 911 if you’re in danger. Would you like me to open Resources?'
-  if (t.includes('week')) return `You checked in ${weekCount} ${weekCount === 1 ? 'time' : 'times'} this week. What stood out to you most, a hard moment or a lighter one?`
-  if (/(sleep|tired|insomnia)/.test(t)) return 'Sleep has been on your mind. What does a typical night look like lately? One small step could be noting your sleep hours in today’s check-in.'
-  if (/(anxious|anxiety|worried|panic|on edge)/.test(t)) return 'That sounds like a lot to carry. When the worry shows up, where do you notice it first? If it helps, you could try three slow breaths before we keep talking. Only if you want to.'
-  if (/(doctor|appointment|visit)/.test(t)) return 'Let’s get you ready. What’s the one thing you most want your doctor to understand? I can help you turn your check-ins into a short summary.'
-  return 'Thank you for sharing that. What feels most important about it to you right now? If you’d like, one small next step could be writing it in today’s check-in.'
-}
 
 export function Seva() {
   const { state, update } = useStore()
   const [params] = useSearchParams()
   const [msg, setMsg] = useState('')
   const end = useRef<HTMLDivElement>(null)
-  const weekCount = recentCheckins(state).length
-  const send = (text: string) => {
-    if (!text.trim()) return
-    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }, { from: 'seva', text: sevaReply(text, weekCount) }] }))
-    setMsg('')
+  const [busy, setBusy] = useState(false)
+  const send = async (text: string) => {
+    if (!text.trim() || busy) return
+    const history = [...state.sevaChat, { from: 'me' as const, text }]
+    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'me', text }] }))
+    setMsg(''); setBusy(true)
+    const reply = await askSeva(history, '/app/seva', state)
+    update(s => ({ ...s, sevaChat: [...s.sevaChat, { from: 'seva', text: reply }] }))
+    setBusy(false)
   }
   useEffect(() => { if (params.get('prompt') === 'week' && state.sevaChat.length === 0) send('Can we reflect on my week?') // eslint-disable-line
   }, [])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [state.sevaChat.length, busy])
   return (
     <>
       <PageHead title="Ask Seva" sub="A supportive space to ask questions, reflect on your experiences, and find helpful guidance." />
@@ -59,6 +53,7 @@ export function Seva() {
           ) : state.sevaChat.map((m, i) => (
             <div key={i} style={{ alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: '70%', background: m.from === 'me' ? 'var(--sage)' : '#f4f5f5', color: m.from === 'me' ? '#fff' : 'var(--ink)', padding: '10px 14px', borderRadius: 16, fontSize: 13 }}>{m.text}</div>
           ))}
+          {busy && <div className="seva-msg seva typing"><span /><span /><span /></div>}
           <div ref={end} />
         </div>
         <form className="row" style={{ gap: 10 }} onSubmit={e => { e.preventDefault(); send(msg) }}>

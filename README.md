@@ -50,3 +50,15 @@ Illustrations in `src/assets/illustrations` were cut from Figma renders. Replace
 3. Restart `npm run dev`. Sign up, Resend and Forgot password now send real 6-digit codes.
 
 Without these keys the app runs in preview mode: no email is sent and any 6-digit code is accepted.
+
+## Seva AI (free tier)
+
+Seva floats as a bubble on every signed-in screen, with tips for that page and a chat. Replies come from the
+`seva-chat` Supabase Edge Function, which calls the Gemini API. Without it, Seva falls back to scripted replies.
+
+1. Get a free API key at https://aistudio.google.com/apikey.
+2. Supabase dashboard > Edge Functions > Secrets: add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, the model id shown in AI Studio).
+3. Deploy `supabase/functions/seva-chat/index.ts` as a function named `seva-chat`
+   (dashboard > Edge Functions > Deploy a new function > Via editor, or `supabase functions deploy seva-chat`).
+
+Seva's personality and rules live in the `SYSTEM` text at the top of that file. Page tips live in `src/lib/seva.ts`.
