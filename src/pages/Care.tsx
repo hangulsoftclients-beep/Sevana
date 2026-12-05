@@ -232,7 +232,7 @@ function ReviewModal({ appt, onClose }: { appt: Appointment; onClose: () => void
 const blankMed: Medicine = { name: '', dose: '', often: '', form: '', prescribedBy: '', started: '', feels: '' }
 const monthYear = (iso?: string) => iso ? fromISO(iso.slice(0, 10)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''
 
-function Medicines() {
+export function Medicines() {
   const { state, update } = useStore()
   const nav = useNavigate()
   const toast = useToast()

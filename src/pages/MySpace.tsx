@@ -5,7 +5,7 @@ import goalsArt from '../assets/illustrations/goals.png'
 import journalArt from '../assets/illustrations/journal.png'
 import { PageHead } from '../components/Layout'
 import { Modal, Seg, Upgrade, useToast } from '../components/ui'
-import { fromISO, isUnlocked, longDate, recentCheckins, todayISO, uid, useStore, type Goal, type JournalEntry } from '../store'
+import { fromISO, isUnlocked, longDate, todayISO, uid, useStore, type Goal, type JournalEntry } from '../store'
 
 function Gauge({ pct }: { pct: number | null }) {
   const ticks = 22
@@ -216,81 +216,3 @@ export function Journal() {
   )
 }
 
-export function Insights() {
-  const { state } = useStore()
-  const nav = useNavigate()
-  const [tab, setTab] = useState<'patterns' | 'medicine'>('patterns')
-  const count = Object.keys(state.checkins).length
-  const shown = Math.min(count, 7)
-  const r = 50, c = 2 * Math.PI * r
-  const unlocked = isUnlocked(state.plan, 'insights')
-  const week = recentCheckins(state, 14)
-  const avg = (k: 'mood' | 'energy' | 'calm' | 'sleep') => { const v = week.map(x => x[k]).filter((n): n is number => typeof n === 'number'); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–' }
-  return (
-    <>
-      <PageHead title="Insight" sub="Check pattern and medicine insights and how your daily check-ins relate to each other." />
-      <Seg value={tab} onChange={setTab} options={[{ value: 'patterns', label: 'Patterns' }, { value: 'medicine', label: 'Medicine' }]} />
-      <div className="card grow" style={{ display: 'grid', placeItems: 'center', minHeight: 520 }}>
-        {tab === 'medicine' && count < 7 ? (
-          <div className="stack" style={{ alignItems: 'center', gap: 8, textAlign: 'center' }}>
-            <div className="h-md">Medicine insights</div>
-            <p className="small muted" style={{ maxWidth: 420 }}>Record when you take your medicine in Daily Check-in. After 7 days, you’ll see how it lines up with mood, sleep and energy.</p>
-            <button className="btn btn-primary btn-sm" onClick={() => nav('/app/check-in')}><Plus size={13} />Start today’s check-in</button>
-          </div>
-        ) : count < 7 || !unlocked ? (
-          <div className="stack" style={{ alignItems: 'center', gap: 10, textAlign: 'center' }}>
-            <svg width="170" height="170" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r={r} fill="none" stroke="#f0f0f0" strokeWidth="14" />
-              <circle cx="60" cy="60" r={r} fill="none" stroke="var(--sage)" strokeWidth="14" strokeDasharray={`${c * shown / 7} ${c}`} transform="rotate(-90 60 60)" />
-              <text x="60" y="62" textAnchor="middle" fontSize="28" fontWeight="500" fill="#00081f">{shown}</text>
-              <text x="60" y="78" textAnchor="middle" fontSize="7" fill="#545a69">of 7 check-ins</text>
-            </svg>
-            <div className="h-lg">Patterns</div>
-            <div className="small muted">{shown} of 7 Daily Check-in entries recorded.</div>
-            <div className="row" style={{ gap: 6, marginTop: 14 }}>{Array.from({ length: 7 }).map((_, i) => <span key={i} style={{ width: 38, height: 6, borderRadius: 9, background: i < shown ? 'var(--sage)' : '#eef0ef' }} />)}</div>
-            <div className="between tiny muted" style={{ width: '100%', maxWidth: 290 }}><span>Day 1</span><span>Unlocks at day 7</span></div>
-            <div className="tiny" style={{ fontWeight: 500 }}>{count >= 7 && !unlocked ? 'Your first pattern is ready. Upgrade to Pathway to see it.' : 'Log at least 7 days of observation entries to unlock insights and trends . A few lines each day is plenty.'}</div>
-            {count >= 7 && !unlocked
-              ? <button className="btn btn-primary btn-sm" onClick={() => nav('/app/settings?tab=plans')}>See plans</button>
-              : <button className="btn btn-primary btn-sm" onClick={() => nav('/app/check-in')}><Plus size={13} />Start today’s check-in</button>}
-          </div>
-        ) : (
-          <div className="stack" style={{ width: '100%', alignSelf: 'start', gap: 16 }}>
-            <div className="small" style={{ fontWeight: 600, letterSpacing: '.04em' }}>VISUAL HISTORY</div>
-            <div className="grid-4">
-              {([['Mood', 'mood'], ['Energy', 'energy'], ['Calm', 'calm'], ['Sleep (h)', 'sleep']] as const).map(([l, k]) => (
-                <div key={k} className="card-muted"><div className="tiny muted">{l} average</div><div className="h-lg">{avg(k)}</div></div>
-              ))}
-            </div>
-            <MoodChart />
-            <div className="tiny muted">Last 14 days on a 1–5 scale. These are links, not causes.</div>
-          </div>
-        )}
-      </div>
-    </>
-  )
-}
-
-function MoodChart() {
-  const { state } = useStore()
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d })
-  const W = 900, H = 220, pad = 30
-  const x = (i: number) => pad + i * (W - pad * 2) / 13
-  const y = (v: number) => H - pad - (v - 1) * (H - pad * 2) / 4
-  const series = (k: 'mood' | 'energy') => days.map((d, i) => {
-    const c = state.checkins[d.toISOString().slice(0, 10)] ?? Object.values(state.checkins).find(cc => fromISO(cc.date).toDateString() === d.toDateString())
-    return c?.[k] ? [x(i), y(c[k]!)] as const : null
-  }).filter(Boolean) as (readonly [number, number])[]
-  const line = (pts: (readonly [number, number])[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ')
-  const mood = series('mood'), energy = series('energy')
-  return (
-    <svg viewBox={`0 0 ${W} ${H + 20}`} style={{ width: '100%' }}>
-      {[1, 2, 3, 4, 5].map(v => <g key={v}><line x1={pad} x2={W - pad} y1={y(v)} y2={y(v)} stroke="#eee" /><text x={8} y={y(v) + 4} fontSize="11" fill="#545a69">{v}</text></g>)}
-      {days.map((d, i) => <text key={i} x={x(i)} y={H + 6} fontSize="10" textAnchor="middle" fill="#545a69">{d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>)}
-      <path d={line(mood)} fill="none" stroke="var(--sage)" strokeWidth="2.5" />
-      <path d={line(energy)} fill="none" stroke="#e0b23a" strokeWidth="2" strokeDasharray="5 4" />
-      {mood.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4.5" fill="var(--sage)" />)}
-      {energy.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="3.5" fill="#e0b23a" />)}
-    </svg>
-  )
-}
