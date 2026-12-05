@@ -1,0 +1,155 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+
+/*
+ * Local data layer for the Survivor role.
+ * Everything is kept in localStorage so the preview works without a backend.
+ * The shapes below are what the Supabase tables should mirror when the
+ * database is connected (see README).
+ */
+
+export type Plan = 'foundation' | 'pathway' | 'bridge'
+
+export type Profile = {
+  firstName: string
+  age: string
+  city: string
+  country: string
+  pronouns: string
+  race: string
+  diagnoses: string[]
+  noticed: string[]
+  noticedOften: Record<string, 'often' | 'sometimes'>
+  careTeamRoles: string[]
+  medicines: { name: string; dose: string; often: string; form: string }[]
+  substanceUse: 'none' | 'prefer-not' | ''
+  living: string
+  insuranceType: string
+  insurancePlan: string
+  coveredUnder: string
+}
+
+export type CheckIn = {
+  date: string // yyyy-mm-dd
+  mood?: number
+  sleep?: number
+  energy?: number
+  engagement?: number
+  appetite?: number
+  irritability?: number
+  activity?: number
+  calm?: number
+  meaningful?: number
+  medication?: 'taken' | 'partial' | 'none'
+  medNote?: string
+  notable: string[]
+  notableNote?: string
+  quickNote?: string
+}
+
+export type Goal = { id: string; title: string; detail: string; status: 'active' | 'inactive'; createdAt: string }
+export type JournalEntry = { id: string; date: string; text: string; goals: Record<string, 'not-yet' | 'some' | 'done'> }
+export type TimelineEvent = { id: string; kind: 'health' | 'life'; type: string; title: string; start: string; end?: string; ongoing?: boolean; details?: string }
+export type CarePerson = { id: string; name: string; role: string; startDate: string; past?: boolean }
+export type Appointment = { id: string; title: string; provider: string; when: string; location: string; notes: string }
+
+export type State = {
+  account: { name: string; email: string; password: string; verified: boolean } | null
+  signedIn: boolean
+  onboarded: boolean
+  plan: Plan
+  profile: Profile
+  lifeChapters: Record<string, string>
+  checkins: Record<string, CheckIn>
+  goals: Goal[]
+  journal: JournalEntry[]
+  timeline: TimelineEvent[]
+  careTeam: CarePerson[]
+  appointments: Appointment[]
+  sevaChat: { from: 'me' | 'seva'; text: string }[]
+}
+
+const emptyProfile: Profile = {
+  firstName: '', age: '', city: '', country: '', pronouns: '', race: '',
+  diagnoses: [], noticed: [], noticedOften: {}, careTeamRoles: [], medicines: [],
+  substanceUse: '', living: '', insuranceType: '', insurancePlan: '', coveredUnder: '',
+}
+
+export const initialState: State = {
+  account: null,
+  signedIn: false,
+  onboarded: false,
+  plan: 'foundation',
+  profile: emptyProfile,
+  lifeChapters: {},
+  checkins: {},
+  goals: [],
+  journal: [],
+  timeline: [],
+  careTeam: [],
+  appointments: [],
+  sevaChat: [],
+}
+
+const KEY = 'sevana.survivor.v1'
+
+function load(): State {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) return { ...initialState, ...JSON.parse(raw) }
+  } catch { /* ignore */ }
+  return initialState
+}
+
+type Ctx = { state: State; update: (fn: (s: State) => State) => void; reset: () => void }
+const StoreCtx = createContext<Ctx | null>(null)
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<State>(load)
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)) }, [state])
+  return (
+    <StoreCtx.Provider value={{ state, update: setState, reset: () => setState(initialState) }}>
+      {children}
+    </StoreCtx.Provider>
+  )
+}
+
+export function useStore() {
+  const ctx = useContext(StoreCtx)
+  if (!ctx) throw new Error('useStore outside provider')
+  return ctx
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10)
+export const todayISO = () => toISO(new Date())
+export function toISO(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+export function fromISO(s: string) {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+export function longDate(s: string) {
+  return fromISO(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+}
+
+/** Which features each plan opens, from the "Choose your plan" frame. */
+export const planUnlocks: Record<Plan, string[]> = {
+  foundation: [],
+  pathway: ['goals', 'journal', 'insights', 'share', 'resources'],
+  bridge: ['goals', 'journal', 'insights', 'share', 'resources', 'community', 'circle'],
+}
+export function isUnlocked(plan: Plan, feature: string) {
+  return planUnlocks[plan].includes(feature)
+}
+
+export function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || 'AJ'
+}
+
+/** Check-ins in the last 7 days, used by the dashboard and insights. */
+export function recentCheckins(state: State, days = 7) {
+  const now = new Date()
+  const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1))
+  return Object.values(state.checkins).filter(c => fromISO(c.date) >= cutoff)
+}

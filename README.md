@@ -1,0 +1,44 @@
+# Sevana
+
+Sevana is a care platform for people living with serious mental health conditions and the people around them.
+This repository starts with the **Survivor** role, built from the Figma file *SEVANA – Mental Wellbeing* (page "Survivor").
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static build in dist/
+```
+
+The app uses hash routing and relative asset paths, so `dist/` can be hosted on any static host.
+
+## What's in the Survivor role
+
+| Area | Route | Figma section |
+| --- | --- | --- |
+| Sign up, verify email, log in, forgot / new password | `/signup`, `/verify`, `/login`, `/forgot-password`, `/new-password` | Authentication screens |
+| Choose role | `/create-account` | Authentication screens |
+| Choose plan, Basics, Care circle, Life journey, Health journey | `/onboarding/*` | Onboarding |
+| Home: Day 0 and "this week" dashboards | `/app` | Home, Section 17 |
+| Talk with Seva | `/app/seva` | Seva |
+| Daily check-in (snapshot + quick note, calendar) | `/app/check-in` | Daily Check-in |
+| Care team, appointments, medicine | `/app/care` | Section 16 |
+| Life & health timeline | `/app/timeline` | Timeline |
+| Insights (unlocks after 7 check-ins) | `/app/insights` | INSIGHTS |
+| Profile | `/app/profile` | Profile |
+| Goals, Journal | `/app/goals`, `/app/journal` | Goals, Your Journal |
+| Share, Community, Resources | `/app/share`, `/app/community`, `/app/resources` | Share, Community, Resources |
+| Settings (account, privacy, plans, notifications) | `/app/settings` | Settings |
+
+Plans gate features the way the plan table in Figma describes: **Foundation** (free) locks Goals, Journal, Insights, Share and Resources; **Pathway** opens those; **Bridge** adds Community and the care circle. In the preview you can switch plans from *Settings → Plans and billing*.
+
+## Data
+
+Everything is stored in the browser (`localStorage`, see `src/store.tsx`) so the preview works without a backend. The types in `store.tsx` are the shapes the Supabase tables should mirror when the database is connected. Seva replies are scripted placeholders until the AI service is wired up.
+
+## Design tokens
+
+Poppins; sage `#6B9888`, light sage `#F0F5F3`, dark green `#2D4039`, text `#00081F` / `#545A69`, borders `#E6E6E9`; pill buttons and inputs. See `src/index.css`.
+
+Illustrations in `src/assets/illustrations` were cut from Figma renders. Replace them with the original exports from Figma for full resolution.
