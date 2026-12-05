@@ -48,11 +48,14 @@ Deno.serve(async (req) => {
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest'
 
   // Only signed-in users. Row level security limits every read to the caller's own rows.
+  // Works with both the new publishable keys and legacy anon keys, so "Verify JWT with legacy secret" can stay OFF.
   const auth = req.headers.get('Authorization') ?? ''
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const token = auth.replace(/^Bearer\s+/i, '')
+  const apiKey = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || ''
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, apiKey, {
     global: { headers: { Authorization: auth } },
   })
-  const { data: { user } } = await db.auth.getUser()
+  const { data: { user } } = token ? await db.auth.getUser(token) : { data: { user: null } }
   if (!user) return json({ error: 'Not signed in' }, 401)
 
   let body: { messages?: { from: string; text: string }[]; page?: string }
