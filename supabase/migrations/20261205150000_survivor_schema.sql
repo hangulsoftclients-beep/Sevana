@@ -139,6 +139,15 @@ begin
   end loop;
 end $$;
 
+-- Table permissions for signed-in users. Newer Supabase projects don't grant these automatically.
+-- Row level security above still limits every user to their own rows.
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on
+  public.checkins, public.goals, public.journal_entries, public.timeline_events,
+  public.care_team, public.appointments, public.seva_messages
+  to authenticated;
+
 -- Role can't be changed from the app.
 -- TEMPORARY: plan can be changed from the app until billing exists.
 -- When billing is added, remove "plan" from this list so only the server can set it.
